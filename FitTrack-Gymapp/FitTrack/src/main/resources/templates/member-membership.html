@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Membership Cards | FitTrack</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" th:href="@{/css/style.css}" href="/css/style.css">
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .card-silver {
+            background: linear-gradient(135deg, #f4f4f5 0%, #d4d4d8 36%, #71717a 78%, #52525b 100%);
+            color: #09090b;
+        }
+        .card-gold {
+            background: linear-gradient(135deg, #fef08a 0%, #facc15 28%, #ca8a04 68%, #713f12 100%);
+            color: #181002;
+        }
+        .card-platinum {
+            background-color: #09090b;
+            background-image:
+                radial-gradient(circle at 85% 15%, rgba(198, 248, 6, 0.16) 0%, transparent 45%),
+                repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0px, rgba(255,255,255,0.03) 2px, transparent 2px, transparent 6px),
+                linear-gradient(135deg, #18181b 0%, #09090b 65%, #000000 100%);
+            border: 1.5px solid rgba(198, 248, 6, 0.65);
+            color: #ffffff;
+        }
+
+        .digital-card {
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, box-shadow 0.35s ease;
+            transform-style: preserve-3d;
+        }
+        .digital-card.is-active {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+            box-shadow: 0 22px 45px -12px rgba(0, 0, 0, 0.75);
+        }
+        .digital-card.is-inactive {
+            transform: scale(0.93) translateY(4px);
+            opacity: 0.72;
+        }
+        @keyframes cardPopTilt {
+            0% { transform: scale(1) rotateY(0deg); }
+            45% { transform: scale(1.035) rotateY(6deg); }
+            100% { transform: scale(1) rotateY(0deg); }
+        }
+        .card-pop {
+            animation: cardPopTilt 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .card-shimmer::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(115deg, transparent 20%, rgba(255,255,255,0.28) 48%, transparent 72%);
+            transform: translateX(-120%);
+            transition: transform 0.75s ease;
+            pointer-events: none;
+        }
+        .digital-card.is-active.card-shimmer::after {
+            transform: translateX(120%);
+        }
+
+        #checkoutBackdrop {
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        #checkoutBackdrop.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #checkoutSheet {
+            transform: translateY(100%);
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #checkoutBackdrop.open #checkoutSheet {
+            transform: translateY(0);
+        }
+
+        @keyframes drawCheck {
+            0% { stroke-dashoffset: 48; }
+            100% { stroke-dashoffset: 0; }
+        }
+        .check-path {
+            stroke-dasharray: 48;
+            stroke-dashoffset: 48;
+            animation: drawCheck 0.5s 0.15s ease forwards;
+        }
+
+        .qr-accordion-panel {
+            display: grid;
+            grid-template-rows: 0fr;
+            opacity: 0;
+            transition: grid-template-rows 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;
+        }
+        .qr-accordion-panel.open {
+            grid-template-rows: 1fr;
+            opacity: 1;
+        }
+        .qr-accordion-inner {
+            overflow: hidden;
+        }
+        .qr-chevron {
+            transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .qr-chevron.rotated {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell" style="background-color: #09090b;">
+
+    <header class="app-header" style="background: rgba(9, 9, 11, 0.92);">
+        <div class="flex items-center gap-2 min-w-0">
+            <a href="/member/dashboard" aria-label="Kembali ke Dashboard"
+               class="flex h-11 w-11 -ml-2 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800/70 no-underline shrink-0">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                </svg>
+            </a>
+            <h1 class="font-display text-xl font-bold tracking-tight leading-tight text-white truncate">Membership Cards</h1>
+        </div>
+        <span id="headerStatusBadge" class="rounded-full bg-zinc-900 border border-white/10 px-3 py-1 text-[11px] font-semibold text-zinc-400 shrink-0">
+            Belum Aktif
+        </span>
+    </header>
+
+    <main class="flex-1 w-full pb-28 flex flex-col gap-5 pt-2">
+
+        <section class="w-full">
+            <div id="cardCarousel" class="flex overflow-x-auto snap-x snap-mandatory gap-4 px-8 py-4 no-scrollbar scroll-smooth">
+
+                <div data-index="0" onclick="selectCard(0, true)"
+                     class="digital-card card-silver card-shimmer is-active w-[85%] shrink-0 snap-center aspect-[1.58/1] rounded-[26px] p-5 flex flex-col justify-between relative overflow-hidden cursor-pointer select-none">
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-center gap-2">
+                            <svg class="h-5 w-5 -rotate-45 text-zinc-900" viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="2" y="8" width="2.4" height="8" rx="1"/><rect x="5" y="6" width="2.6" height="12" rx="1"/>
+                                <rect x="7.6" y="10.7" width="8.8" height="2.6" rx="0.6"/>
+                                <rect x="16.4" y="6" width="2.6" height="12" rx="1"/><rect x="19.6" y="8" width="2.4" height="8" rx="1"/>
+                            </svg>
+                            <span class="text-sm font-extrabold tracking-wider text-zinc-950">FITrack</span>
+                        </div>
+
+                        <svg class="w-6 h-6 text-zinc-800/80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M8.5 14.5a3.5 3.5 0 0 1 0-5m3.5 7.5a7 7 0 0 1 0-10m3.5 10a10.5 10.5 0 0 1 0-15"/>
+                        </svg>
+                    </div>
+
+                    <div class="flex items-center justify-between my-auto">
+
+                        <div class="w-10 h-7 rounded-md bg-gradient-to-br from-zinc-100 to-zinc-400 border border-zinc-500/50 grid grid-cols-2 gap-px p-1 opacity-90">
+                            <span class="border border-zinc-500/40 rounded-[2px]"></span>
+                            <span class="border border-zinc-500/40 rounded-[2px]"></span>
+                        </div>
+                        <span class="rounded-full bg-black/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-900">
+                            1 Bulan · 30 Hari
+                        </span>
+                    </div>
+
+                    <div class="flex items-end justify-between gap-2">
+                        <div>
+                            <p class="text-[10px] font-semibold uppercase tracking-widest text-zinc-700">Silver Member</p>
+                            <p class="font-display text-2xl font-bold tracking-tight leading-tight text-zinc-950">Rp 100.000</p>
+                        </div>
+                        <p class="card-holder-name text-[11px] font-bold uppercase tracking-wider text-zinc-800 truncate max-w-[110px]">MEMBER</p>
+                    </div>
+                </div>
+
+                <div data-index="1" onclick="selectCard(1, true)"
+                     class="digital-card card-gold card-shimmer is-inactive w-[85%] shrink-0 snap-center aspect-[1.58/1] rounded-[26px] p-5 flex flex-col justify-between relative overflow-hidden cursor-pointer select-none">
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-center gap-2">
+                            <svg class="h-5 w-5 -rotate-45 text-amber-950" viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="2" y="8" width="2.4" height="8" rx="1"/><rect x="5" y="6" width="2.6" height="12" rx="1"/>
+                                <rect x="7.6" y="10.7" width="8.8" height="2.6" rx="0.6"/>
+                                <rect x="16.4" y="6" width="2.6" height="12" rx="1"/><rect x="19.6" y="8" width="2.4" height="8" rx="1"/>
+                            </svg>
+                            <span class="text-sm font-extrabold tracking-wider text-amber-950">FITrack</span>
+                        </div>
+                        <svg class="w-6 h-6 text-amber-950/80" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M8.5 14.5a3.5 3.5 0 0 1 0-5m3.5 7.5a7 7 0 0 1 0-10m3.5 10a10.5 10.5 0 0 1 0-15"/>
+                        </svg>
+                    </div>
+
+                    <div class="flex items-center justify-between my-auto">
+                        <div class="w-10 h-7 rounded-md bg-gradient-to-br from-amber-100 to-amber-500 border border-amber-800/40 grid grid-cols-2 gap-px p-1 opacity-90">
+                            <span class="border border-amber-800/40 rounded-[2px]"></span>
+                            <span class="border border-amber-800/40 rounded-[2px]"></span>
+                        </div>
+                        <span class="rounded-full bg-black/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-950">
+                            6 Bulan · 180 Hari
+                        </span>
+                    </div>
+
+                    <div class="flex items-end justify-between gap-2">
+                        <div>
+                            <p class="text-[10px] font-semibold uppercase tracking-widest text-amber-950/80">Premium Member</p>
+                            <p class="font-display text-2xl font-bold tracking-tight leading-tight text-amber-950">Rp 500.000</p>
+                        </div>
+                        <p class="card-holder-name text-[11px] font-bold uppercase tracking-wider text-amber-950 truncate max-w-[110px]">MEMBER</p>
+                    </div>
+                </div>
+
+                <div data-index="2" onclick="selectCard(2, true)"
+                     class="digital-card card-platinum card-shimmer is-inactive w-[85%] shrink-0 snap-center aspect-[1.58/1] rounded-[26px] p-5 flex flex-col justify-between relative overflow-hidden cursor-pointer select-none">
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-center gap-2">
+                            <svg class="h-5 w-5 -rotate-45 text-[#c6f806]" viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="2" y="8" width="2.4" height="8" rx="1"/><rect x="5" y="6" width="2.6" height="12" rx="1"/>
+                                <rect x="7.6" y="10.7" width="8.8" height="2.6" rx="0.6"/>
+                                <rect x="16.4" y="6" width="2.6" height="12" rx="1"/><rect x="19.6" y="8" width="2.4" height="8" rx="1"/>
+                            </svg>
+                            <span class="text-sm font-extrabold tracking-wider text-white">FITrack</span>
+                        </div>
+                        <svg class="w-6 h-6 text-[#c6f806]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M8.5 14.5a3.5 3.5 0 0 1 0-5m3.5 7.5a7 7 0 0 1 0-10m3.5 10a10.5 10.5 0 0 1 0-15"/>
+                        </svg>
+                    </div>
+
+                    <div class="flex items-center justify-between my-auto">
+                        <div class="w-10 h-7 rounded-md bg-gradient-to-br from-zinc-700 to-zinc-900 border border-[#c6f806]/50 grid grid-cols-2 gap-px p-1">
+                            <span class="border border-[#c6f806]/30 rounded-[2px]"></span>
+                            <span class="border border-[#c6f806]/30 rounded-[2px]"></span>
+                        </div>
+                        <span class="rounded-full bg-[#c6f806]/15 border border-[#c6f806]/40 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#c6f806]">
+                            1 Tahun · 365 Hari
+                        </span>
+                    </div>
+
+                    <div class="flex items-end justify-between gap-2">
+                        <div>
+                            <p class="text-[10px] font-semibold uppercase tracking-widest text-zinc-400">Platinum Member</p>
+                            <p class="font-display text-2xl font-bold tracking-tight leading-tight text-[#c6f806]">Rp 1.000.000</p>
+                        </div>
+                        <p class="card-holder-name text-[11px] font-bold uppercase tracking-wider text-zinc-300 truncate max-w-[110px]">MEMBER</p>
+                    </div>
+                </div>
+
+            </div>
+
+            <div id="carouselDots" class="flex items-center justify-center gap-2 mt-1">
+                <button type="button" onclick="selectCard(0, true)" aria-label="Pilih Silver" class="h-2 w-6 rounded-full bg-[#c6f806] transition-all"></button>
+                <button type="button" onclick="selectCard(1, true)" aria-label="Pilih Premium" class="h-2 w-2 rounded-full bg-zinc-700 transition-all"></button>
+                <button type="button" onclick="selectCard(2, true)" aria-label="Pilih Platinum" class="h-2 w-2 rounded-full bg-zinc-700 transition-all"></button>
+            </div>
+        </section>
+
+        <section class="px-4 flex items-center justify-center gap-6">
+            <button type="button" onclick="showInfoPanel('benefit')" class="flex flex-col items-center gap-1.5 group">
+                <span class="w-12 h-12 rounded-full bg-zinc-900 border border-white/10 flex items-center justify-center text-[#c6f806] group-hover:border-[#c6f806]/60 active:scale-95 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3l2.6 5.3 5.9.9-4.2 4.1 1 5.8L12 16.4l-5.3 2.7 1-5.8-4.2-4.1 5.9-.9L12 3z"/></svg>
+                </span>
+                <span class="text-[11px] font-medium text-zinc-400">Benefit</span>
+            </button>
+            <button type="button" onclick="showInfoPanel('syarat')" class="flex flex-col items-center gap-1.5 group">
+                <span class="w-12 h-12 rounded-full bg-zinc-900 border border-white/10 flex items-center justify-center text-zinc-200 group-hover:border-[#c6f806]/60 active:scale-95 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.6a1 1 0 0 1 .7.3l5.4 5.4a1 1 0 0 1 .3.7V19a2 2 0 0 1-2 2z"/></svg>
+                </span>
+                <span class="text-[11px] font-medium text-zinc-400">Syarat</span>
+            </button>
+            <button type="button" onclick="openCheckout()" class="flex flex-col items-center gap-1.5 group">
+                <span class="w-12 h-12 rounded-full bg-zinc-900 border border-white/10 flex items-center justify-center text-zinc-200 group-hover:border-[#c6f806]/60 active:scale-95 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                </span>
+                <span class="text-[11px] font-medium text-zinc-400">Pilih Paket</span>
+            </button>
+        </section>
+
+        <section class="px-4">
+            <div class="rounded-[24px] bg-[#141416] border border-white/10 p-5 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <p class="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Paket Terpilih</p>
+                        <h2 id="planTitle" class="font-display text-2xl font-bold tracking-tight leading-tight text-white mt-0.5">Silver Member</h2>
+                    </div>
+                    <div class="text-right">
+                        <p id="planPrice" class="font-display text-xl font-bold tracking-tight text-[#c6f806]">Rp 100.000</p>
+                        <p id="planDuration" class="text-[11px] text-zinc-400">1 Bulan (30 Hari)</p>
+                    </div>
+                </div>
+
+                <div id="planContentBox" class="border-t border-white/10 pt-3">
+                    <ul id="planBenefits" class="space-y-2 text-xs text-zinc-300"></ul>
+                </div>
+            </div>
+        </section>
+
+        <section class="px-4" id="qrAccessSection">
+            <div id="qrAccessCard" class="rounded-[24px] bg-[#18181B] border border-white/10 transition-colors duration-200 overflow-hidden">
+                <button type="button"
+                        id="qrAccessToggle"
+                        onclick="toggleQrAccess()"
+                        aria-expanded="false"
+                        aria-controls="qrAccessPanel"
+                        class="w-full p-5 flex items-center justify-between gap-3 text-left focus:outline-none">
+                    <div class="flex items-center gap-3.5 min-w-0">
+                        <div id="qrIconBox"
+                             class="w-11 h-11 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center shrink-0 text-red-400 transition-colors duration-200">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="3" width="7" height="7" rx="1.2"/>
+                                <rect x="14" y="3" width="7" height="7" rx="1.2"/>
+                                <rect x="3" y="14" width="7" height="7" rx="1.2"/>
+                                <path stroke-linecap="round" d="M6.5 6.5h.01M17.5 6.5h.01M6.5 17.5h.01M14 14h2.5v2.5H14zm4 4h3v3h-3zm0-4h3m-4 4v3"/>
+                            </svg>
+                        </div>
+                        <div class="min-w-0">
+                            <h3 class="font-display text-base font-bold tracking-tight text-white leading-tight truncate">
+                                Akses Pintu Otomatis Gym
+                            </h3>
+                            <p id="qrSubtext" class="text-xs text-zinc-400 mt-0.5 truncate">
+                                Memeriksa status membership...
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span id="qrStatusBadge"
+                              class="rounded-full bg-red-500/10 border border-red-500/30 px-2.5 py-1 text-[11px] font-semibold text-red-400">
+                            Terkunci
+                        </span>
+                        <span id="qrActionChevron" class="hidden">
+                            <span class="w-7 h-7 rounded-full bg-zinc-800/80 flex items-center justify-center text-zinc-300">
+                                <svg id="qrChevronSvg" class="qr-chevron w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/>
+                                </svg>
+                            </span>
+                        </span>
+                        <span id="qrActionLock">
+                            <span id="qrActionLockIcon" class="w-7 h-7 rounded-full bg-red-500/10 flex items-center justify-center text-red-400">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect x="5" y="11" width="14" height="10" rx="2"/>
+                                    <path stroke-linecap="round" d="M8 11V7a4 4 0 1 1 8 0v4"/>
+                                </svg>
+                            </span>
+                        </span>
+                    </div>
+                </button>
+
+                <div id="qrAccessPanel" class="qr-accordion-panel">
+                    <div class="qr-accordion-inner">
+                        <div class="px-5 pb-5 pt-1 border-t border-white/10">
+
+                            <div id="qrActiveBody" class="hidden pt-4">
+                                <div class="flex flex-col items-center text-center space-y-3">
+                                    <div id="qrSvgWrap" class="bg-white p-3 rounded-2xl shadow-lg inline-flex items-center justify-center"></div>
+
+                                    <div class="w-full rounded-2xl bg-zinc-900/90 border border-white/10 px-4 py-3 text-xs space-y-1.5 text-left">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-zinc-400">ID Member</span>
+                                            <span id="qrMetaId" class="font-bold text-white tabular-nums">-</span>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-zinc-400">Nama Member</span>
+                                            <span id="qrMetaName" class="font-semibold text-white truncate max-w-[180px]">-</span>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-zinc-400">Tipe Paket</span>
+                                            <span id="qrMetaPlan" class="font-bold text-[#c6f806]">-</span>
+                                        </div>
+                                        <div class="flex items-center justify-between gap-2">
+                                            <span class="text-zinc-400">Timestamp</span>
+                                            <span id="qrMetaTimestamp" class="text-zinc-300 tabular-nums text-[11px]">-</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="space-y-1">
+                                        <p class="text-xs font-semibold text-white">Arahkan QR Code ke scanner pintu masuk gym</p>
+                                        <p id="qrValidUntil" class="text-[11px] font-medium text-[#c6f806]"></p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="qrLockedBody" class="hidden pt-4">
+                                <div class="rounded-2xl bg-red-500/10 border border-red-500/30 p-4 flex items-start gap-3">
+                                    <div class="w-9 h-9 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center shrink-0 mt-0.5">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-sm font-bold text-red-300">Membership gym harus aktif</p>
+                                        <p id="qrLockedReason" class="text-xs text-zinc-300 mt-1 leading-relaxed">
+                                            Pilih dan beli paket membership di bawah untuk membuka akses pintu otomatis gym.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="px-4">
+            <button type="button" onclick="openCheckout()"
+                    class="w-full h-14 rounded-2xl bg-[#c6f806] text-black font-semibold text-base hover:brightness-95 active:scale-[0.98] transition shadow-lg shadow-[#c6f806]/10">
+                Beli Membership Sekarang
+            </button>
+        </section>
+
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navigasi Utama">
+        <a href="/member/dashboard" class="bottom-nav-item active">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Home</span>
+        </a>
+        <a href="/member/workout" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 12h18M7 9l-2 3 2 3M17 9l2 3-2 3"/></svg>
+            <span>Latihan</span>
+        </a>
+        <a href="/member/progress" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span>Progres</span>
+        </a>
+        <a href="/member/profile" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            <span>Profil</span>
+        </a>
+    </nav>
+
+</div>
+
+<div id="checkoutBackdrop" class="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-end justify-center">
+    <div id="checkoutSheet" class="w-full max-w-[430px] bg-[#141416] border-t border-white/10 rounded-t-[28px] p-5 pb-8 max-h-[90vh] overflow-y-auto">
+
+        <div id="checkoutFormView" class="space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="font-display text-xl font-bold tracking-tight text-white">Checkout Membership</h2>
+                <button type="button" onclick="closeCheckout()" aria-label="Tutup"
+                        class="w-11 h-11 flex items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-800 text-xl">×</button>
+            </div>
+
+            <div class="rounded-2xl bg-zinc-900/90 border border-white/10 p-4 space-y-2.5 text-xs">
+                <div>
+                    <label class="block text-[11px] text-zinc-400 mb-1">Nama Member</label>
+                    <input id="coMemberName" type="text" class="touch-input min-h-[44px] bg-black text-sm font-semibold" placeholder="Nama lengkap">
+                </div>
+                <div class="flex justify-between pt-1">
+                    <span class="text-zinc-400">Paket Kartu</span>
+                    <span id="coPlanName" class="font-bold text-white">Silver Member</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-zinc-400">Durasi Masa Aktif</span>
+                    <span id="coDuration" class="font-semibold text-zinc-200">1 Bulan</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-zinc-400">Periode Aktif</span>
+                    <span id="coPeriod" class="font-semibold text-zinc-200 text-right"></span>
+                </div>
+                <div class="flex justify-between border-t border-white/10 pt-2.5 items-center">
+                    <span class="text-zinc-300 font-semibold">Total Pembayaran</span>
+                    <span id="coPrice" class="font-display text-lg font-bold text-[#c6f806]">Rp 100.000</span>
+                </div>
+            </div>
+
+            <div class="space-y-2">
+                <p class="text-xs font-semibold text-zinc-400">Pilih Metode Pembayaran</p>
+                <div class="space-y-2" id="paymentMethods">
+                    <button type="button" data-method="QRIS" onclick="selectPayment('QRIS', this)"
+                            class="pay-opt w-full min-h-[48px] px-4 rounded-2xl border border-[#c6f806] bg-[#c6f806]/10 flex items-center justify-between text-left transition">
+                        <div>
+                            <p class="text-sm font-semibold text-white">QRIS</p>
+                            <p class="text-[11px] text-zinc-400">Scan QR instan semua aplikasi</p>
+                        </div>
+                        <span class="w-4 h-4 rounded-full border-4 border-[#c6f806] bg-black"></span>
+                    </button>
+
+                    <button type="button" data-method="Transfer Bank / VA" onclick="selectPayment('Transfer Bank / VA', this)"
+                            class="pay-opt w-full min-h-[48px] px-4 rounded-2xl border border-white/10 bg-zinc-900/70 flex items-center justify-between text-left transition">
+                        <div>
+                            <p class="text-sm font-semibold text-white">Transfer Bank / Virtual Account</p>
+                            <p class="text-[11px] text-zinc-400">BCA, Mandiri, BNI, BRI</p>
+                        </div>
+                        <span class="w-4 h-4 rounded-full border border-zinc-600"></span>
+                    </button>
+
+                    <button type="button" data-method="E-Wallet" onclick="selectPayment('E-Wallet (GoPay / OVO / ShopeePay)', this)"
+                            class="pay-opt w-full min-h-[48px] px-4 rounded-2xl border border-white/10 bg-zinc-900/70 flex items-center justify-between text-left transition">
+                        <div>
+                            <p class="text-sm font-semibold text-white">E-Wallet</p>
+                            <p class="text-[11px] text-zinc-400">GoPay / OVO / ShopeePay</p>
+                        </div>
+                        <span class="w-4 h-4 rounded-full border border-zinc-600"></span>
+                    </button>
+                </div>
+            </div>
+
+            <button id="payBtn" type="button" onclick="processPayment()"
+                    class="w-full h-14 rounded-2xl bg-[#c6f806] text-black font-semibold text-base hover:brightness-95 active:scale-[0.98] transition flex items-center justify-center gap-2">
+                <span id="payBtnSpinner" class="hidden w-5 h-5 border-2 border-black/30 border-t-black rounded-full animate-spin"></span>
+                <span id="payBtnText">Bayar Sekarang</span>
+            </button>
+        </div>
+
+        <div id="checkoutSuccessView" class="hidden py-6 text-center space-y-4">
+            <div class="w-16 h-16 mx-auto rounded-full bg-[#c6f806]/15 border border-[#c6f806]/50 flex items-center justify-center">
+                <svg class="w-8 h-8 text-[#c6f806]" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24">
+                    <path class="check-path" stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                </svg>
+            </div>
+            <div>
+                <h2 class="font-display text-2xl font-bold tracking-tight text-white">Pembayaran Berhasil!</h2>
+                <p id="successSummary" class="text-xs text-zinc-400 mt-1.5 leading-relaxed"></p>
+            </div>
+            <div class="rounded-2xl bg-zinc-900 border border-white/10 p-4 text-xs space-y-1.5 text-left">
+                <div class="flex justify-between"><span class="text-zinc-400">Status</span><span class="text-[#c6f806] font-bold">Aktif / Lunas</span></div>
+                <div class="flex justify-between"><span class="text-zinc-400">Metode</span><span id="successMethod" class="text-zinc-200 font-medium"></span></div>
+                <div class="flex justify-between"><span class="text-zinc-400">Masa Berlaku</span><span id="successPeriod" class="text-zinc-200 font-medium"></span></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <button type="button" onclick="closeCheckout()" class="h-12 rounded-2xl bg-zinc-800 text-zinc-200 text-xs font-semibold">Tutup</button>
+                <a href="/member/dashboard" class="h-12 rounded-2xl bg-[#c6f806] text-black text-xs font-bold flex items-center justify-center no-underline">Ke Dashboard</a>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script th:src="@{/js/fittrack.js}" src="/js/fittrack.js"></script>
+<script th:src="@{/js/qr-generator.js}" src="/js/qr-generator.js"></script>
+<script th:inline="javascript">
+    let SERVER_USER_ID      = /*[[${userId}]]*/ 0;
+    let SERVER_USER_NAME    = /*[[${userName}]]*/ 'Member';
+    const SERVER_USER_EMAIL = /*[[${userEmail}]]*/ '';
+    let SERVER_HAS_MEM      = /*[[${hasActiveMembership}]]*/ false;
+    let SERVER_MEM_STATE    = /*[[${membershipState}]]*/ 'NONE';
+    let SERVER_MEM_PLAN     = /*[[${activePlanName}]]*/ '';
+    let SERVER_MEM_END_DATE = /*[[${activeEndDate}]]*/ '';
+
+    FT.initUser(SERVER_USER_EMAIL);
+
+    const plans = FT.MEMBERSHIP_PLANS;
+    const displayName = SERVER_USER_NAME || 'Member';
+    const holderName = displayName.toUpperCase();
+    document.querySelectorAll('.card-holder-name').forEach(el => el.textContent = holderName);
+
+    let currentIdx = 0;
+    let infoMode = 'benefit';
+    let selectedMethod = 'QRIS';
+
+    function getLocalTodayIso() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function formatIndoDate(isoDate) {
+        if (!isoDate) return '-';
+        const parts = String(isoDate).split('-');
+        if (parts.length !== 3) return isoDate;
+        const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        if (Number.isNaN(dt.getTime())) return isoDate;
+        return dt.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function resolveMembershipStatus() {
+        const todayIso = getLocalTodayIso();
+        if (SERVER_HAS_MEM && SERVER_MEM_END_DATE) {
+            if (todayIso <= SERVER_MEM_END_DATE) {
+                return { state: 'ACTIVE', plan: SERVER_MEM_PLAN, endDate: SERVER_MEM_END_DATE };
+            }
+            SERVER_HAS_MEM = false;
+            SERVER_MEM_STATE = 'EXPIRED';
+            return { state: 'EXPIRED', plan: SERVER_MEM_PLAN, endDate: SERVER_MEM_END_DATE };
+        }
+        if (SERVER_HAS_MEM && !SERVER_MEM_END_DATE) {
+            return { state: 'ACTIVE', plan: SERVER_MEM_PLAN, endDate: '' };
+        }
+        if (SERVER_MEM_STATE === 'REVOKED') {
+            return { state: 'REVOKED', plan: '', endDate: '' };
+        }
+        if (SERVER_MEM_STATE === 'EXPIRED') {
+            return { state: 'EXPIRED', plan: SERVER_MEM_PLAN, endDate: SERVER_MEM_END_DATE };
+        }
+        return { state: 'NONE', plan: '', endDate: '' };
+    }
+
+    function refreshHeaderStatus() {
+        const badge = document.getElementById('headerStatusBadge');
+        const status = resolveMembershipStatus();
+        if (status.state === 'ACTIVE' && status.plan) {
+            badge.textContent = `${status.plan} · Aktif`;
+            badge.className = 'rounded-full bg-[#c6f806]/15 border border-[#c6f806]/40 px-3 py-1 text-[11px] font-semibold text-[#c6f806] shrink-0';
+        } else if (status.state === 'REVOKED') {
+            badge.textContent = 'Tidak Aktif';
+            badge.className = 'rounded-full bg-red-500/10 border border-red-500/30 px-3 py-1 text-[11px] font-semibold text-red-400 shrink-0';
+        } else if (status.state === 'EXPIRED') {
+            badge.textContent = 'Tidak Aktif';
+            badge.className = 'rounded-full bg-amber-500/10 border border-amber-500/30 px-3 py-1 text-[11px] font-semibold text-amber-400 shrink-0';
+        } else {
+            badge.textContent = 'Belum Aktif';
+            badge.className = 'rounded-full bg-zinc-900 border border-white/10 px-3 py-1 text-[11px] font-semibold text-zinc-400 shrink-0';
+        }
+    }
+
+    let isQrExpanded = false;
+    let hasSyncedLocked = false;
+
+    function renderMemberQr(status) {
+        const wrap = document.getElementById('qrSvgWrap');
+        if (!wrap || typeof FTQR === 'undefined') return;
+        const now = new Date();
+        const timestampIso = now.toISOString();
+        const memberIdFormatted = 'FT-' + String(SERVER_USER_ID || 0).padStart(4, '0');
+        const activeName = SERVER_USER_NAME || displayName;
+        const payload = JSON.stringify({
+            id: memberIdFormatted,
+            userId: SERVER_USER_ID || 0,
+            nama: activeName,
+            paket: status.plan || 'Member',
+            exp: status.endDate || '',
+            ts: timestampIso
+        });
+
+        wrap.replaceChildren(FTQR.renderSvgElement(payload, 184));
+        document.getElementById('qrMetaId').textContent = memberIdFormatted;
+        document.getElementById('qrMetaName').textContent = activeName;
+        document.getElementById('qrMetaPlan').textContent = status.plan || '-';
+        document.getElementById('qrMetaTimestamp').textContent = now.toLocaleString('id-ID', {
+            day: '2-digit', month: 'short', year: 'numeric',
+            hour: '2-digit', minute: '2-digit', second: '2-digit'
+        });
+        document.getElementById('qrValidUntil').textContent = status.endDate
+            ? `Berlaku hingga ${formatIndoDate(status.endDate)}`
+            : 'Membership Aktif';
+    }
+
+    function syncQrAccessUI() {
+        const status = resolveMembershipStatus();
+        refreshHeaderStatus();
+
+        const card = document.getElementById('qrAccessCard');
+        const iconBox = document.getElementById('qrIconBox');
+        const subtext = document.getElementById('qrSubtext');
+        const badge = document.getElementById('qrStatusBadge');
+        const chevronWrap = document.getElementById('qrActionChevron');
+        const lockWrap = document.getElementById('qrActionLock');
+        const lockIcon = document.getElementById('qrActionLockIcon');
+        const activeBody = document.getElementById('qrActiveBody');
+        const lockedBody = document.getElementById('qrLockedBody');
+        const lockedReason = document.getElementById('qrLockedReason');
+        const svgWrap = document.getElementById('qrSvgWrap');
+        const chevronSvg = document.getElementById('qrChevronSvg');
+        const toggleBtn = document.getElementById('qrAccessToggle');
+        const panel = document.getElementById('qrAccessPanel');
+
+        if (status.state === 'ACTIVE') {
+            hasSyncedLocked = false;
+            card.className = 'rounded-[24px] bg-[#18181B] border border-[#c6f806]/25 transition-colors duration-200 overflow-hidden';
+            iconBox.className = 'w-11 h-11 rounded-2xl bg-[#c6f806]/15 border border-[#c6f806]/40 flex items-center justify-center shrink-0 text-[#c6f806] transition-colors duration-200';
+            subtext.textContent = `${status.plan} · Ketuk untuk buka QR Code`;
+            badge.textContent = 'Aktif';
+            badge.className = 'rounded-full bg-[#c6f806]/15 border border-[#c6f806]/40 px-2.5 py-1 text-[11px] font-semibold text-[#c6f806]';
+            chevronWrap.classList.remove('hidden');
+            lockWrap.classList.add('hidden');
+
+            activeBody.classList.remove('hidden');
+            lockedBody.classList.add('hidden');
+            if (isQrExpanded) {
+                renderMemberQr(status);
+            }
+        } else {
+
+            if (!hasSyncedLocked) {
+                hasSyncedLocked = true;
+                FT.revokeMemberships();
+            }
+            if (svgWrap) svgWrap.replaceChildren();
+            activeBody.classList.add('hidden');
+            lockedBody.classList.remove('hidden');
+            chevronWrap.classList.add('hidden');
+            lockWrap.classList.remove('hidden');
+
+            if (status.state === 'REVOKED') {
+                card.className = 'rounded-[24px] bg-[#18181B] border border-red-500/25 transition-colors duration-200 overflow-hidden';
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center shrink-0 text-red-400 transition-colors duration-200';
+                subtext.textContent = 'Membership berakhir · Terkunci';
+                badge.textContent = 'Terkunci';
+                badge.className = 'rounded-full bg-red-500/10 border border-red-500/30 px-2.5 py-1 text-[11px] font-semibold text-red-400';
+                lockIcon.className = 'w-7 h-7 rounded-full bg-red-500/10 flex items-center justify-center text-red-400';
+                lockedReason.textContent = 'Membership Anda telah berakhir atau dinonaktifkan. Pilih dan beli paket membership di bawah untuk mengaktifkan kembali akses pintu gym.';
+            } else if (status.state === 'EXPIRED') {
+                card.className = 'rounded-[24px] bg-[#18181B] border border-amber-500/25 transition-colors duration-200 overflow-hidden';
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0 text-amber-400 transition-colors duration-200';
+                subtext.textContent = 'Masa berlaku habis · Terkunci';
+                badge.textContent = 'Terkunci';
+                badge.className = 'rounded-full bg-amber-500/10 border border-amber-500/30 px-2.5 py-1 text-[11px] font-semibold text-amber-400';
+                lockIcon.className = 'w-7 h-7 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-400';
+                lockedReason.textContent = status.endDate
+                    ? `Masa berlaku habis pada ${formatIndoDate(status.endDate)}. Pilih dan beli paket membership di bawah untuk mengaktifkan kembali akses pintu gym.`
+                    : 'Masa berlaku habis. Pilih dan beli paket membership di bawah untuk mengaktifkan kembali akses pintu gym.';
+            } else {
+                card.className = 'rounded-[24px] bg-[#18181B] border border-white/10 transition-colors duration-200 overflow-hidden';
+                iconBox.className = 'w-11 h-11 rounded-2xl bg-red-500/10 border border-red-500/30 flex items-center justify-center shrink-0 text-red-400 transition-colors duration-200';
+                subtext.textContent = 'Belum memiliki paket aktif · Terkunci';
+                badge.textContent = 'Terkunci';
+                badge.className = 'rounded-full bg-red-500/10 border border-red-500/30 px-2.5 py-1 text-[11px] font-semibold text-red-400';
+                lockIcon.className = 'w-7 h-7 rounded-full bg-red-500/10 flex items-center justify-center text-red-400';
+                lockedReason.textContent = 'Pilih dan beli paket membership di bawah untuk membuka akses pintu otomatis gym.';
+            }
+        }
+
+        if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(isQrExpanded));
+        if (panel) panel.classList.toggle('open', isQrExpanded);
+        if (chevronSvg) chevronSvg.classList.toggle('rotated', isQrExpanded && status.state === 'ACTIVE');
+    }
+
+    let memPollInflight = false;
+    async function fetchLiveMembershipStatus() {
+        if (memPollInflight) return;
+        memPollInflight = true;
+        try {
+            const data = await FT.request('GET', '/api/member/membership/status', undefined, { timeoutMs: 8000 });
+            if (!data) return;
+            if (data.memberId) SERVER_USER_ID = data.memberId;
+            if (data.namaMember) SERVER_USER_NAME = data.namaMember;
+            SERVER_HAS_MEM = Boolean(data.active);
+            SERVER_MEM_STATE = data.state || 'NONE';
+            SERVER_MEM_PLAN = data.plan || '';
+            SERVER_MEM_END_DATE = data.endDate || '';
+            syncQrAccessUI();
+        } catch (_) {
+        } finally {
+            memPollInflight = false;
+        }
+    }
+
+    async function toggleQrAccess() {
+        isQrExpanded = !isQrExpanded;
+        syncQrAccessUI();
+        if (isQrExpanded) {
+            await fetchLiveMembershipStatus();
+        }
+    }
+
+    syncQrAccessUI();
+    setInterval(() => {
+        if (document.visibilityState !== 'hidden') fetchLiveMembershipStatus();
+    }, 4000);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') fetchLiveMembershipStatus();
+    });
+
+    function updatePlanUI(idx) {
+        currentIdx = idx;
+        const plan = plans[idx];
+        document.getElementById('planTitle').textContent = plan.title;
+        document.getElementById('planPrice').textContent = plan.hargaLabel;
+        document.getElementById('planDuration').textContent = plan.subtitle;
+
+        document.querySelectorAll('#cardCarousel .digital-card').forEach((card, i) => {
+            card.classList.toggle('is-active', i === idx);
+            card.classList.toggle('is-inactive', i !== idx);
+        });
+
+        document.querySelectorAll('#carouselDots button').forEach((dot, i) => {
+            dot.className = i === idx
+                ? 'h-2 w-6 rounded-full bg-[#c6f806] transition-all'
+                : 'h-2 w-2 rounded-full bg-zinc-700 transition-all';
+        });
+
+        renderInfoContent();
+    }
+
+    function renderInfoContent() {
+        const plan = plans[currentIdx];
+        const ul = document.getElementById('planBenefits');
+        if (infoMode === 'syarat') {
+            ul.innerHTML = `<li class="flex items-start gap-2 text-zinc-300"><span class="text-[#c6f806]">•</span><span>${plan.terms}</span></li>`;
+        } else {
+            ul.innerHTML = plan.benefits.map(b =>
+                `<li class="flex items-start gap-2"><span class="text-[#c6f806] font-bold">✓</span><span>${b}</span></li>`
+            ).join('');
+        }
+    }
+
+    function showInfoPanel(mode) {
+        infoMode = mode;
+        renderInfoContent();
+    }
+
+    let isProgrammaticScroll = false;
+
+    function selectCard(idx, shouldScroll) {
+        const cards = document.querySelectorAll('#cardCarousel .digital-card');
+        const target = cards[idx];
+        if (shouldScroll && target) {
+            isProgrammaticScroll = true;
+            target.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+            target.classList.remove('card-pop');
+            void target.offsetWidth;
+            target.classList.add('card-pop');
+            setTimeout(() => { isProgrammaticScroll = false; }, 450);
+        }
+        updatePlanUI(idx);
+    }
+
+    const carousel = document.getElementById('cardCarousel');
+    let scrollTimeout = null;
+    carousel.addEventListener('scroll', () => {
+        if (isProgrammaticScroll) return;
+        clearTimeout(scrollTimeout);
+        scrollTimeout = setTimeout(() => {
+            if (isProgrammaticScroll) return;
+            const center = carousel.scrollLeft + carousel.clientWidth / 2;
+            const cards = [...carousel.querySelectorAll('.digital-card')];
+            let closestIdx = 0;
+            let minDist = Infinity;
+            cards.forEach((c, i) => {
+                const cCenter = c.offsetLeft + c.offsetWidth / 2;
+                const dist = Math.abs(center - cCenter);
+                if (dist < minDist) { minDist = dist; closestIdx = i; }
+            });
+            if (closestIdx !== currentIdx) updatePlanUI(closestIdx);
+        }, 80);
+    });
+
+    function getPeriodDates(days) {
+        const start = new Date();
+        const end = new Date(start);
+        end.setDate(start.getDate() + days);
+        return {
+            startStr: FT.fmtDateShort(start),
+            endStr: FT.fmtDateShort(end),
+            startISO: start.toISOString(),
+            endISO: end.toISOString()
+        };
+    }
+
+    function openCheckout() {
+        const plan = plans[currentIdx];
+        const period = getPeriodDates(plan.durasiHari);
+        document.getElementById('coMemberName').value = displayName;
+        document.getElementById('coPlanName').textContent = plan.title;
+        document.getElementById('coDuration').textContent = plan.masaMember;
+        document.getElementById('coPeriod').textContent = `${period.startStr} – ${period.endStr}`;
+        document.getElementById('coPrice').textContent = plan.hargaLabel;
+
+        document.getElementById('checkoutFormView').classList.remove('hidden');
+        document.getElementById('checkoutSuccessView').classList.add('hidden');
+        document.getElementById('checkoutBackdrop').classList.add('open');
+    }
+
+    function closeCheckout() {
+        document.getElementById('checkoutBackdrop').classList.remove('open');
+    }
+
+    document.getElementById('checkoutBackdrop').addEventListener('click', function (e) {
+        if (e.target === this) closeCheckout();
+    });
+
+    function selectPayment(method, btn) {
+        selectedMethod = method;
+        document.querySelectorAll('.pay-opt').forEach(el => {
+            el.className = 'pay-opt w-full min-h-[48px] px-4 rounded-2xl border border-white/10 bg-zinc-900/70 flex items-center justify-between text-left transition';
+            el.querySelector('span:last-child').className = 'w-4 h-4 rounded-full border border-zinc-600';
+        });
+        btn.className = 'pay-opt w-full min-h-[48px] px-4 rounded-2xl border border-[#c6f806] bg-[#c6f806]/10 flex items-center justify-between text-left transition';
+        btn.querySelector('span:last-child').className = 'w-4 h-4 rounded-full border-4 border-[#c6f806] bg-black';
+    }
+
+    async function processPayment() {
+        const btn = document.getElementById('payBtn');
+        const spinner = document.getElementById('payBtnSpinner');
+        const text = document.getElementById('payBtnText');
+        const memberName = document.getElementById('coMemberName').value.trim() || displayName;
+
+        btn.disabled = true;
+        spinner.classList.remove('hidden');
+        text.textContent = 'Memproses Pembayaran...';
+
+        const plan = plans[currentIdx];
+        const period = getPeriodDates(plan.durasiHari);
+
+        try {
+            const res = await fetch('/api/member/membership', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    namaMember: memberName,
+                    jenisKartu: plan.jenisKartu,
+                    metodePembayaran: selectedMethod
+                })
+            });
+            if (!res.ok) {
+                let errData = null;
+                try { errData = await res.json(); } catch (_) {}
+                throw new Error((errData && errData.error) || `Gagal memproses pembayaran (HTTP ${res.status})`);
+            }
+            const resData = await res.json();
+
+            try {
+                await FT.addMembership({
+                    namaMember: memberName,
+                    jenisKartu: plan.jenisKartu,
+                    harga: plan.harga,
+                    masaMember: plan.masaMember,
+                    tanggalMulai: period.startStr,
+                    tanggalBerakhir: period.endStr,
+                    startDateISO: period.startISO,
+                    endDateISO: period.endISO,
+                    metodePembayaran: selectedMethod,
+                    status: 'Aktif / Lunas'
+                });
+            } catch (_) {
+
+            }
+
+            if (resData.memberId) SERVER_USER_ID = resData.memberId;
+            SERVER_USER_NAME = resData.namaMember || memberName;
+            SERVER_HAS_MEM = true;
+            SERVER_MEM_STATE = 'ACTIVE';
+            SERVER_MEM_PLAN = resData.jenisKartu || plan.jenisKartu;
+            SERVER_MEM_END_DATE = resData.tanggalBerakhir || period.endISO.slice(0, 10);
+            document.querySelectorAll('.card-holder-name').forEach(el => el.textContent = SERVER_USER_NAME.toUpperCase());
+
+            document.getElementById('successSummary').textContent = `${plan.title} untuk ${memberName} telah aktif.`;
+            document.getElementById('successMethod').textContent = selectedMethod;
+            document.getElementById('successPeriod').textContent = `${period.startStr} – ${period.endStr}`;
+
+            document.getElementById('checkoutFormView').classList.add('hidden');
+            document.getElementById('checkoutSuccessView').classList.remove('hidden');
+            syncQrAccessUI();
+        } catch (err) {
+            alert('Terjadi kesalahan saat memproses pembayaran: ' + (err.message || err));
+        } finally {
+            btn.disabled = false;
+            spinner.classList.add('hidden');
+            text.textContent = 'Bayar Sekarang';
+        }
+    }
+
+    updatePlanUI(0);
+</script>
+</body>
+</html>

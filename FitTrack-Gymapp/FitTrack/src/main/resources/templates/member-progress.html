@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Progres — FitTrack</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" th:href="@{/css/style.css}" href="/css/style.css">
+    <script>
+        (function(){try{var r=sessionStorage.getItem('ft_nav_transition');if(!r)return;var d=JSON.parse(r);var p=location.pathname.replace(/\/+$/,'');var routes=['/member/dashboard','/member/workout','/member/progress','/member/profile'];if(d&&d.toIdx===routes.indexOf(p)&&Date.now()-d.ts<5000){document.documentElement.classList.add('ft-prep-enter',d.dir>=0?'ft-dir-fwd':'ft-dir-back');setTimeout(function(){document.documentElement.classList.remove('ft-prep-enter');},1200);}}catch(e){}})();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .tab-btn {
+            min-height: 44px;
+            padding: 0 16px;
+            border-radius: 999px;
+            border: 1px solid #27272a;
+            background: #18181b;
+            color: #a1a1aa;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }
+        .tab-btn.on {
+            background: #C4F129;
+            color: #111113;
+            border-color: #C4F129;
+        }
+        .muscle-bar {
+            height: 7px;
+            border-radius: 999px;
+            background: #C4F129;
+            transition: width 0.35s ease;
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+
+    <header class="app-header">
+        <div class="flex items-center gap-2">
+            <a href="/member/dashboard" aria-label="Kembali ke Dashboard" class="flex h-11 w-11 -ml-2 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800/70 no-underline">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </a>
+            <h1 class="font-display text-lg font-bold leading-tight tracking-tight text-white">Progres &amp; Statistik</h1>
+        </div>
+        <a href="/member/profile" id="avatar" class="flex h-11 w-11 items-center justify-center rounded-full bg-[#27272a] border border-[#3f3f46] text-[#C4F129] font-bold text-sm no-underline overflow-hidden" th:text="${userInitial}">M</a>
+    </header>
+
+    <main class="app-content">
+
+        <div class="grid grid-cols-2 gap-2 w-full">
+            <button class="tab-btn on" onclick="showTab('volume',this)">Volume</button>
+            <button class="tab-btn" onclick="showTab('pr',this)">Personal Records</button>
+            <button class="tab-btn" onclick="showTab('muscle',this)">Distribusi Otot</button>
+            <button class="tab-btn" onclick="showTab('body',this)">Ukuran Tubuh</button>
+        </div>
+
+        <section id="tab-volume" class="space-y-4">
+            <div class="m-card">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="font-display text-base font-semibold leading-tight tracking-tight text-white">Total Volume Latihan</h2>
+                        <p class="text-[11px] text-zinc-500">Beban × reps per sesi (kg)</p>
+                    </div>
+                    <select id="chartFilter" onchange="renderVolumeChart()" class="min-h-[44px] bg-[#111113] border border-zinc-800 rounded-xl text-zinc-200 text-xs px-3 outline-none focus:border-[#C4F129]">
+                        <option value="30">30 Hari</option>
+                        <option value="60">60 Hari</option>
+                        <option value="all">Semua</option>
+                    </select>
+                </div>
+                <div class="relative h-56 w-full"><canvas id="volChart"></canvas></div>
+            </div>
+        </section>
+
+        <section id="tab-pr" class="space-y-4" style="display:none">
+            <div class="m-card">
+                <h2 class="text-sm font-bold text-white mb-3">Personal Records (1RM Est.)</h2>
+                <div id="prList" class="divide-y divide-zinc-800/80 text-xs text-zinc-400">Belum ada data.</div>
+            </div>
+
+            <div class="m-card">
+                <h2 class="text-sm font-bold text-white">Kalkulator Estimasi 1RM</h2>
+                <p class="text-[11px] text-zinc-500 mt-0.5 mb-3">Formula Epley berdasarkan beban &amp; reps.</p>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Berat (kg)</label>
+                        <input id="calcWeight" type="number" class="touch-input" placeholder="100" min="0">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Reps</label>
+                        <input id="calcReps" type="number" class="touch-input" placeholder="8" min="1">
+                    </div>
+                </div>
+                <button onclick="calc1RM()" class="touch-btn w-full bg-[#C4F129] text-[#111] mt-3">Hitung 1RM</button>
+                <div id="calcResult" class="font-display mt-3 text-3xl font-bold leading-tight tracking-tight text-[#C4F129] text-center tabular-nums"></div>
+            </div>
+        </section>
+
+        <section id="tab-muscle" class="space-y-4" style="display:none">
+            <div class="m-card">
+                <h2 class="text-sm font-bold text-white mb-3">Radar Distribusi Otot</h2>
+                <div class="relative h-64 w-full"><canvas id="radarChart"></canvas></div>
+            </div>
+            <div class="m-card">
+                <h2 class="text-sm font-bold text-white mb-4">Frekuensi per Grup Otot</h2>
+                <div id="muscleBarList" class="flex flex-col gap-3.5"></div>
+            </div>
+        </section>
+
+        <section id="tab-body" class="space-y-4" style="display:none">
+            <div class="m-card">
+                <h2 class="text-sm font-bold text-white mb-3">Catat Pengukuran Baru</h2>
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="col-span-2">
+                        <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Tanggal</label>
+                        <input id="mDate" type="date" class="touch-input">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Berat (kg)</label>
+                        <input id="mWeight" type="number" step=".1" class="touch-input" placeholder="70.5">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Lemak (%)</label>
+                        <input id="mBf" type="number" step=".1" class="touch-input" placeholder="15.0">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Dada (cm)</label>
+                        <input id="mChest" type="number" class="touch-input" placeholder="96">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Pinggang (cm)</label>
+                        <input id="mWaist" type="number" class="touch-input" placeholder="80">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Lengan (cm)</label>
+                        <input id="mArm" type="number" class="touch-input" placeholder="36">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Paha (cm)</label>
+                        <input id="mThigh" type="number" class="touch-input" placeholder="58">
+                    </div>
+                </div>
+                <button onclick="saveMeasure()" class="touch-btn w-full bg-[#C4F129] text-[#111] mt-4">Simpan Pengukuran</button>
+                <p id="mMsg" class="text-xs text-[#C4F129] mt-2 text-center font-semibold"></p>
+            </div>
+
+            <div class="m-card">
+                <h2 class="text-sm font-bold text-white mb-3">Riwayat Berat Badan</h2>
+                <div class="relative h-44 w-full"><canvas id="weightChart"></canvas></div>
+                <div id="measureHistory" class="mt-4 divide-y divide-zinc-800/80 text-xs max-h-44 overflow-y-auto"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navigasi Utama">
+        <a href="/member/dashboard" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Home</span>
+        </a>
+        <a href="/member/workout" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 12h18M7 9l-2 3 2 3M17 9l2 3-2 3"/></svg>
+            <span>Latihan</span>
+        </a>
+        <a href="/member/progress" class="bottom-nav-item active">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span>Progres</span>
+        </a>
+        <a href="/member/profile" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            <span>Profil</span>
+        </a>
+    </nav>
+
+</div>
+
+<script th:src="@{/js/fittrack.js}" src="/js/fittrack.js"></script>
+<script th:inline="javascript">
+    const SERVER_USER_NAME  = /*[[${userName}]]*/ 'Member';
+    const SERVER_USER_EMAIL = /*[[${userEmail}]]*/ '';
+    const SERVER_USER_INIT  = /*[[${userInitial}]]*/ 'M';
+    const SERVER_USER_PHOTO = /*[[${userPhoto}]]*/ null;
+
+    FT.initUser(SERVER_USER_EMAIL);
+
+    const avatarEl = document.getElementById('avatar');
+    const savedPhoto = SERVER_USER_PHOTO;
+    if (savedPhoto) {
+        avatarEl.style.backgroundImage = `url(${savedPhoto})`;
+        avatarEl.style.backgroundSize = 'cover';
+        avatarEl.style.backgroundPosition = 'center';
+        avatarEl.textContent = '';
+    } else {
+        avatarEl.textContent = SERVER_USER_INIT || (SERVER_USER_NAME || 'M')[0].toUpperCase();
+    }
+    document.getElementById('mDate').value = FT.todayStr();
+
+    let cachedSessions = [];
+    let cachedMeasures = [];
+    let cachedCustomEx = [];
+    let cachedPRs = [];
+    let isLoadingProgress = true;
+    let progressLoadError = null;
+
+    let currentProgressTabIdx = 0;
+    const PROGRESS_TAB_ORDER = ['volume', 'pr', 'muscle', 'body'];
+    function showTab(id, btn) {
+        const nextIdx = PROGRESS_TAB_ORDER.indexOf(id);
+        const dir = nextIdx >= currentProgressTabIdx ? 1 : -1;
+        currentProgressTabIdx = nextIdx;
+
+        PROGRESS_TAB_ORDER.forEach(t => {
+            document.getElementById('tab-' + t).style.display = t === id ? 'block' : 'none';
+        });
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('on'));
+        btn.classList.add('on');
+        if (id === 'volume') renderVolumeChart();
+        if (id === 'muscle') renderRadar();
+        if (id === 'body') renderWeightChart();
+        if (id === 'pr') renderPR();
+
+        if (window.FTNavTransitions) {
+            window.FTNavTransitions.animateContainer(document.getElementById('tab-' + id), dir);
+        }
+    }
+
+    let volChartInst = null;
+    function renderVolumeChart() {
+        const val = document.getElementById('chartFilter').value;
+        const days = val === 'all' ? 'all' : parseInt(val, 10);
+        const sessions = cachedSessions.filter(s => s && s.date);
+        const now = new Date();
+        const filtered = days === 'all' ? sessions : sessions.filter(s => (now - new Date(s.date)) / 86400000 <= days);
+        const pts = filtered.slice().reverse().map(s => ({ x: String(s.date).slice(0, 10), y: FT.calcVolume(s) }));
+        if (volChartInst) volChartInst.destroy();
+        volChartInst = new Chart(document.getElementById('volChart'), {
+            type: 'line',
+            data: { datasets: [{ data: pts, borderColor: '#C4F129', backgroundColor: 'rgba(196,241,41,.1)', borderWidth: 2, pointBackgroundColor: '#C4F129', pointRadius: 4, tension: .35, fill: true }] },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { type: 'category', grid: { color: '#222' }, ticks: { color: '#71717a', font: { size: 10 }, maxTicksLimit: 6 } },
+                    y: { grid: { color: '#222' }, ticks: { color: '#71717a', font: { size: 10 } } }
+                }
+            }
+        });
+    }
+
+    function renderPR() {
+        const el = document.getElementById('prList');
+        if (isLoadingProgress) { el.innerHTML = '<p class="text-zinc-400 py-2">Memuat data...</p>'; return; }
+        if (progressLoadError) { el.innerHTML = `<p class="text-red-400 py-2">Gagal memuat: ${FT.escapeHtml(progressLoadError)}</p>`; return; }
+        const prs = Array.isArray(cachedPRs) ? cachedPRs : [];
+        if (!prs.length) { el.innerHTML = '<p class="text-zinc-500 py-2">Belum ada data sesi.</p>'; return; }
+        el.innerHTML = prs.map(pr => {
+            const name = FT.escapeHtml(pr.name || pr.exerciseId || 'Gerakan');
+            const weight = Number(pr.weight) || 0;
+            const reps = Number(pr.reps) || 0;
+            const e1rm = pr.estimated1RM !== undefined ? pr.estimated1RM : FT.calc1RM(weight, reps);
+            return `<div class="flex items-center justify-between py-3">
+                <div class="min-w-0 pr-2">
+                    <p class="font-semibold text-zinc-100 truncate">${name}</p>
+                    <p class="text-zinc-500 mt-0.5">${weight} kg × ${reps} reps · ${FT.fmtDate(pr.date)}</p>
+                </div>
+                <div class="text-right shrink-0">
+                    <p class="text-[#C4F129] font-bold tabular-nums">${weight} kg</p>
+                    <p class="text-zinc-500 text-[10px] tabular-nums">~${e1rm} kg 1RM</p>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    function calc1RM() {
+        const w = parseFloat(document.getElementById('calcWeight').value) || 0;
+        const r = parseInt(document.getElementById('calcReps').value, 10) || 0;
+        const res = FT.calc1RM(w, r);
+        document.getElementById('calcResult').textContent = res ? `~${res} kg` : '—';
+    }
+
+    function renderRadar() {
+        const freq = FT.calcMuscleFrequency(cachedSessions);
+        const labels = ['Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps', 'Legs', 'Core'];
+        const max = Math.max(1, ...Object.values(freq));
+        const data = labels.map(l => (freq[l] || 0) / max * 10);
+        if (window._radarInst) window._radarInst.destroy();
+        window._radarInst = new Chart(document.getElementById('radarChart'), {
+            type: 'radar',
+            data: { labels, datasets: [{ data, backgroundColor: 'rgba(196,241,41,.16)', borderColor: '#C4F129', borderWidth: 2, pointBackgroundColor: '#C4F129' }] },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: { r: { grid: { color: '#27272a' }, angleLines: { color: '#27272a' }, ticks: { display: false }, pointLabels: { color: '#a1a1aa', font: { size: 11 } } } }
+            }
+        });
+        const sorted = labels.map(l => ({ l, v: freq[l] || 0 })).sort((a, b) => b.v - a.v);
+        const maxV = Math.max(1, ...sorted.map(x => x.v));
+        document.getElementById('muscleBarList').innerHTML = sorted.map(x => `
+            <div>
+                <div class="flex justify-between mb-1.5">
+                    <span class="text-xs font-medium text-zinc-200">${x.l}</span>
+                    <span class="text-xs text-zinc-500 tabular-nums">${x.v} gerakan</span>
+                </div>
+                <div class="bg-zinc-800 rounded-full h-2 w-full">
+                    <div class="muscle-bar" style="width:${(x.v / maxV * 100).toFixed(1)}%"></div>
+                </div>
+            </div>`).join('');
+    }
+
+    async function saveMeasure() {
+        const m = {
+            id: FT.genId('meas'),
+            date: document.getElementById('mDate').value || FT.todayStr(),
+            weight: parseFloat(document.getElementById('mWeight').value) || null,
+            bodyFat: parseFloat(document.getElementById('mBf').value) || null,
+            chest: parseFloat(document.getElementById('mChest').value) || null,
+            waist: parseFloat(document.getElementById('mWaist').value) || null,
+            arm: parseFloat(document.getElementById('mArm').value) || null,
+            thigh: parseFloat(document.getElementById('mThigh').value) || null,
+        };
+        const msgEl = document.getElementById('mMsg');
+        try {
+            const saved = await FT.addMeasurement(m);
+            cachedMeasures.unshift(saved || m);
+            msgEl.className = 'text-xs text-[#C4F129] mt-2 text-center font-semibold';
+            msgEl.textContent = 'Pengukuran berhasil disimpan ke database!';
+            renderWeightChart();
+        } catch (err) {
+            msgEl.className = 'text-xs text-red-400 mt-2 text-center font-semibold';
+            msgEl.textContent = 'Gagal menyimpan pengukuran: ' + (err.message || err);
+        }
+        setTimeout(() => msgEl.textContent = '', 3500);
+    }
+
+    function renderWeightChart() {
+        const measures = cachedMeasures.filter(m => m && m.weight).slice().reverse();
+        const labels = measures.map(m => m.date);
+        const data = measures.map(m => m.weight);
+        if (window._wgInst) window._wgInst.destroy();
+        window._wgInst = new Chart(document.getElementById('weightChart'), {
+            type: 'line',
+            data: { labels, datasets: [{ data, borderColor: '#C4F129', backgroundColor: 'rgba(196,241,41,.08)', borderWidth: 2, pointBackgroundColor: '#C4F129', pointRadius: 3, tension: .35, fill: true }] },
+            options: {
+                responsive: true, maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    x: { grid: { color: '#222' }, ticks: { color: '#71717a', font: { size: 10 }, maxTicksLimit: 5 } },
+                    y: { grid: { color: '#222' }, ticks: { color: '#71717a', font: { size: 10 }, callback: v => v + ' kg' } }
+                }
+            }
+        });
+        document.getElementById('measureHistory').innerHTML = cachedMeasures.slice(0, 20).map(m => `
+            <div class="flex justify-between py-2.5">
+                <span class="text-zinc-400">${FT.fmtDate(m.date)}</span>
+                <span class="text-zinc-100 font-semibold tabular-nums">${m.weight || '—'} kg · ${m.bodyFat || '—'}% fat</span>
+            </div>`).join('') || '<p class="text-zinc-500 py-2">Belum ada riwayat.</p>';
+    }
+
+    (async () => {
+        renderVolumeChart();
+        const [sessRes, measRes, customRes, prRes] = await Promise.allSettled([
+            FT.getSessions(),
+            FT.getMeasurements(),
+            FT.getCustomExercises(),
+            FT.getPersonalRecords()
+        ]);
+        if (sessRes.status === 'fulfilled') cachedSessions = Array.isArray(sessRes.value) ? sessRes.value : [];
+        else progressLoadError = sessRes.reason?.message || 'Gagal memuat sesi';
+
+        if (measRes.status === 'fulfilled') cachedMeasures = Array.isArray(measRes.value) ? measRes.value : [];
+        if (customRes.status === 'fulfilled') cachedCustomEx = Array.isArray(customRes.value) ? customRes.value : [];
+        if (prRes.status === 'fulfilled') cachedPRs = Array.isArray(prRes.value) ? prRes.value : [];
+        isLoadingProgress = false;
+
+        renderVolumeChart();
+        renderPR();
+        renderWeightChart();
+    })();
+</script>
+<script th:src="@{/js/nav-transitions.js}" src="/js/nav-transitions.js"></script>
+</body>
+</html>

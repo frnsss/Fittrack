@@ -1,0 +1,80 @@
+<aside th:fragment="sidebar(activePage)"
+       id="sidebar"
+       class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#29332D] bg-[#151B17] transition-transform duration-300 -translate-x-full lg:translate-x-0">
+
+    <div class="flex h-20 items-center gap-3 border-b border-[#29332D] px-6">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#B7F36B] text-[#17210D] shadow-lg shadow-[#B7F36B]/10">
+            <i data-lucide="dumbbell" class="h-6 w-6"></i>
+        </div>
+        <div>
+            <h1 class="text-xl font-extrabold tracking-wider text-white">FITTRACK</h1>
+            <p class="text-[10px] tracking-[2px] text-[#B7F36B]/80">MEMBER PORTAL</p>
+        </div>
+    </div>
+
+    <nav class="flex-1 space-y-6 overflow-y-auto px-4 py-6">
+        <div>
+            <p class="mb-3 px-3 text-[10px] font-bold tracking-[2px] text-gray-500">UTAMA</p>
+            <div class="space-y-1">
+                <a href="/member/dashboard"
+                   th:classappend="${activePage == 'dashboard'} ? 'active' : ''"
+                   class="nav-link">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/member/workout"
+                   th:classappend="${activePage == 'workout'} ? 'active' : ''"
+                   class="nav-link">
+                    <i data-lucide="dumbbell"></i>
+                    <span>Atur Latihan</span>
+                </a>
+                <a href="/member/progress"
+                   th:classappend="${activePage == 'progress'} ? 'active' : ''"
+                   class="nav-link">
+                    <i data-lucide="trending-up"></i>
+                    <span>Progres Mingguan</span>
+                </a>
+            </div>
+        </div>
+
+        <div>
+            <p class="mb-3 px-3 text-[10px] font-bold tracking-[2px] text-gray-500">AKUN</p>
+            <div class="space-y-1">
+                <a href="/member/profile"
+                   th:classappend="${activePage == 'profile'} ? 'active' : ''"
+                   class="nav-link">
+                    <i data-lucide="user-round"></i>
+                    <span>Profil &amp; Target</span>
+                </a>
+                <a href="/login" class="nav-link text-gray-400 hover:text-red-300">
+                    <i data-lucide="log-out"></i>
+                    <span>Keluar</span>
+                </a>
+            </div>
+        </div>
+
+        <div class="rounded-2xl border border-[#29332D] bg-[#1A221D] p-4">
+            <div class="flex items-center gap-2 text-xs font-semibold text-[#B7F36B]">
+                <i data-lucide="flame" class="h-4 w-4"></i>
+                <span>Ringkasan Cepat</span>
+            </div>
+            <p class="mt-2 text-xs text-gray-400">Total Beban Terakhir</p>
+            <p id="sidebarLatestVolume" class="mt-1 text-lg font-bold text-white tabular-nums">0 kg</p>
+            <p id="sidebarLatestLabel" class="mt-1 text-[11px] text-gray-500">Belum ada sesi</p>
+        </div>
+    </nav>
+
+    <div class="border-t border-[#29332D] p-4">
+        <a href="/member/profile" class="flex items-center gap-3 rounded-xl bg-[#202923] p-3 transition hover:bg-[#26322A]">
+            <div id="sidebarMemberInitial"
+                 class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#B7F36B] font-bold text-[#17210D]">
+                M
+            </div>
+            <div class="min-w-0 flex-1">
+                <p id="sidebarMemberName" class="truncate text-sm font-semibold text-white">Member FitTrack</p>
+                <p id="sidebarMemberStatus" class="text-xs text-[#B7F36B]">Active Member</p>
+            </div>
+            <i data-lucide="chevron-right" class="h-4 w-4 text-gray-400"></i>
+        </a>
+    </div>
+</aside>

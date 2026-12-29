@@ -1,0 +1,54 @@
+<aside th:fragment="sidebar"
+       id="sidebar"
+       class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#29332D] bg-[#151B17] transition-transform duration-300 -translate-x-full lg:translate-x-0">
+
+    <div class="flex h-20 items-center gap-3 border-b border-[#29332D] px-6">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#B7F36B] text-[#17210D]">
+            <i data-lucide="dumbbell" class="h-6 w-6"></i>
+        </div>
+        <div>
+            <h1 class="text-xl font-extrabold tracking-wider text-white">FITTRACK</h1>
+            <p class="text-[10px] tracking-[2px] text-gray-500">FITNESS MANAGEMENT</p>
+        </div>
+    </div>
+
+    <nav class="flex-1 space-y-7 overflow-y-auto px-4 py-6">
+        <div>
+            <p class="mb-3 px-3 text-[10px] font-bold tracking-[2px] text-gray-500">OVERVIEW</p>
+            <a href="/dashboard" class="flex items-center gap-3 rounded-xl bg-[#263327] px-3 py-3 text-sm font-medium text-[#B7F36B]">
+                <i data-lucide="layout-dashboard" class="h-5 w-5"></i>
+                Dashboard
+            </a>
+        </div>
+
+        <div>
+            <p class="mb-3 px-3 text-[10px] font-bold tracking-[2px] text-gray-500">FITNESS</p>
+            <div class="space-y-1">
+                <a href="#" class="nav-link"><i data-lucide="dumbbell"></i>Workouts</a>
+                <a href="#" class="nav-link"><i data-lucide="notebook-tabs"></i>Exercise Library</a>
+                <a href="#" class="nav-link"><i data-lucide="chart-no-axes-combined"></i>Progress</a>
+            </div>
+        </div>
+
+        <div>
+            <p class="mb-3 px-3 text-[10px] font-bold tracking-[2px] text-gray-500">MANAGEMENT</p>
+            <div class="space-y-1">
+                <a href="#" class="nav-link"><i data-lucide="users"></i>Members</a>
+                <a href="#" class="nav-link"><i data-lucide="credit-card"></i>Membership</a>
+                <a href="#" class="nav-link"><i data-lucide="wallet"></i>Payments</a>
+                <a href="#" class="nav-link"><i data-lucide="clipboard-check"></i>Attendance</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="border-t border-[#29332D] p-4">
+        <div class="flex items-center gap-3 rounded-xl bg-[#202923] p-3">
+            <div class="flex h-10 w-10 items-center justify-center rounded-full bg-[#B7F36B] font-bold text-[#17210D]">A</div>
+            <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-semibold text-white">Admin FitTrack</p>
+                <p class="text-xs text-gray-500">Administrator</p>
+            </div>
+            <i data-lucide="settings" class="h-4 w-4 text-gray-400"></i>
+        </div>
+    </div>
+</aside>

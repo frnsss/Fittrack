@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Latihan — FitTrack</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" th:href="@{/css/style.css}" href="/css/style.css">
+    <script>
+        (function(){try{var r=sessionStorage.getItem('ft_nav_transition');if(!r)return;var d=JSON.parse(r);var p=location.pathname.replace(/\/+$/,'');var routes=['/member/dashboard','/member/workout','/member/progress','/member/profile'];if(d&&d.toIdx===routes.indexOf(p)&&Date.now()-d.ts<5000){document.documentElement.classList.add('ft-prep-enter',d.dir>=0?'ft-dir-fwd':'ft-dir-back');setTimeout(function(){document.documentElement.classList.remove('ft-prep-enter');},1200);}}catch(e){}})();
+    </script>
+    <style>
+        .set-grid {
+            display: grid;
+            grid-template-columns: 22px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 0.85fr) 72px 44px;
+            gap: 5px;
+            align-items: center;
+        }
+        .set-input {
+            width: 100%;
+            min-height: 44px;
+            background: #111113;
+            border: 1px solid #27272a;
+            border-radius: 10px;
+            color: #fff;
+            font-size: 13px;
+            font-weight: 600;
+            text-align: center;
+            outline: none;
+            padding: 0 4px;
+        }
+        .set-input:focus {
+            border-color: #C4F129;
+        }
+        .set-type-sel {
+            width: 100%;
+            min-height: 44px;
+            border-radius: 10px;
+            border: 1px solid #27272a;
+            font-size: 11px;
+            font-weight: 700;
+            text-align: center;
+            outline: none;
+            padding: 0 2px;
+        }
+        .set-check-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 10px;
+            border: 1.5px solid #3f3f46;
+            background: #111113;
+            color: #71717a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .set-check-btn.done {
+            background: #C4F129;
+            border-color: #C4F129;
+            color: #111113;
+        }
+        #restOverlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: rgba(9, 9, 11, 0.92);
+            backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 18px;
+            padding: 24px;
+        }
+        #restOverlay.active { display: flex; }
+        #restRing {
+            width: 156px;
+            height: 156px;
+            border-radius: 50%;
+            background: conic-gradient(#C4F129 0deg, #18181b 0deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .sheet-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.8);
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .sheet-modal.active { display: flex; }
+        .sheet-inner {
+            width: 100%;
+            max-width: 430px;
+            max-height: 85vh;
+            background: #18181b;
+            border-top: 1px solid #27272a;
+            border-radius: 24px 24px 0 0;
+            padding: 20px 16px 28px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+    </style>
+</head>
+<body>
+<div class="app-shell">
+
+    <header class="app-header">
+        <div class="flex items-center gap-1.5 min-w-0">
+            <a href="/member/dashboard" aria-label="Kembali" class="flex h-11 w-11 -ml-2 shrink-0 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800/70 no-underline">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </a>
+            <span class="font-display text-base font-bold leading-tight tracking-tight text-white truncate">Workout Logger</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+            <button onclick="openRoutineModal()" class="min-h-[44px] px-3 rounded-full border border-zinc-700 text-xs font-semibold text-zinc-200 hover:border-[#C4F129] hover:text-[#C4F129] transition">
+                Simpan Rutin
+            </button>
+            <button id="finishSessionBtn" onclick="finishSession()" class="min-h-[44px] px-4 rounded-full bg-[#C4F129] text-[#111] text-xs font-bold active:scale-95 transition">
+                Selesai
+            </button>
+        </div>
+    </header>
+
+    <main class="app-content">
+
+        <section class="m-card py-3 px-4">
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-zinc-800">
+                <input id="sessionName" type="text" value="Sesi Latihan"
+                       class="min-h-[44px] w-full bg-transparent text-base font-extrabold text-white outline-none border-b border-transparent focus:border-[#C4F129]">
+                <span id="sessionDateLbl" class="text-[11px] text-zinc-500 shrink-0"></span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 pt-3 text-center">
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider text-zinc-500">Durasi</p>
+                    <p id="liveDur" class="font-display text-base font-bold leading-tight tracking-tight text-white tabular-nums mt-0.5">0:00</p>
+                </div>
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider text-zinc-500">Volume</p>
+                    <p id="liveVol" class="font-display text-base font-bold leading-tight tracking-tight text-[#C4F129] tabular-nums mt-0.5">0 kg</p>
+                </div>
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider text-zinc-500">Set</p>
+                    <p id="liveSets" class="font-display text-base font-bold leading-tight tracking-tight text-white tabular-nums mt-0.5">0</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-1 gap-2.5">
+            <div class="m-card py-2.5 px-3.5 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold text-zinc-400">Rest Timer</span>
+                    <input id="restInput" type="number" value="90" min="10" max="600"
+                           class="w-16 min-h-[44px] bg-[#111113] border border-zinc-800 rounded-xl text-center text-xs font-bold text-white outline-none focus:border-[#C4F129]">
+                    <span class="text-xs text-zinc-500">dtk</span>
+                </div>
+                <button onclick="startRest(parseInt(document.getElementById('restInput').value)||90)"
+                        class="min-h-[44px] px-4 rounded-xl bg-zinc-800 text-xs font-bold text-[#C4F129] hover:bg-zinc-700 transition">
+                    ▶ Mulai
+                </button>
+            </div>
+            <textarea id="sessionNotes" rows="2" placeholder="Catatan sesi (opsional)..."
+                      class="touch-input min-h-[56px] text-xs resize-none"></textarea>
+        </section>
+
+        <section id="exerciseList" class="flex flex-col gap-3"></section>
+
+        <section class="grid grid-cols-2 gap-2.5">
+            <button onclick="openExModal(false)" class="touch-btn w-full bg-[#C4F129] text-[#111] text-xs">
+                + Tambah Gerakan
+            </button>
+            <button onclick="openExModal(true)" class="touch-btn w-full bg-zinc-800 text-zinc-100 border border-zinc-700 text-xs">
+                + Superset
+            </button>
+        </section>
+
+        <section class="m-card">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3">Rutin Tersimpan</h2>
+            <div id="sideRoutines" class="flex flex-col gap-2"></div>
+            <div id="noRoutines" class="text-xs text-zinc-500">Belum ada rutin tersimpan.</div>
+        </section>
+
+        <section class="m-card">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-400">Riwayat Sesi</h2>
+                <span id="histCount" class="text-[11px] text-zinc-500"></span>
+            </div>
+            <div id="historyList" class="flex flex-col gap-2 max-h-64 overflow-y-auto"></div>
+        </section>
+
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navigasi Utama">
+        <a href="/member/dashboard" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Home</span>
+        </a>
+        <a href="/member/workout" class="bottom-nav-item active">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 12h18M7 9l-2 3 2 3M17 9l2 3-2 3"/></svg>
+            <span>Latihan</span>
+        </a>
+        <a href="/member/progress" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span>Progres</span>
+        </a>
+        <a href="/member/profile" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            <span>Profil</span>
+        </a>
+    </nav>
+
+</div>
+
+<div id="restOverlay">
+    <div id="restRing">
+        <div class="w-[136px] h-[136px] rounded-full bg-[#111113] flex items-center justify-center">
+            <span id="restSecs" class="text-4xl font-extrabold text-[#C4F129] tabular-nums">90</span>
+        </div>
+    </div>
+    <p class="text-zinc-300 text-xs text-center">Waktu istirahat — ketuk tombol di bawah untuk lanjut</p>
+    <button onclick="stopRest()" class="touch-btn bg-[#C4F129] text-[#111] px-8">Lanjut Sekarang</button>
+</div>
+
+<div id="exModal" class="sheet-modal">
+    <div class="sheet-inner">
+        <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-white">Pilih Gerakan</h3>
+            <button onclick="closeExModal()" aria-label="Tutup" class="w-11 h-11 flex items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-800 text-xl">×</button>
+        </div>
+        <input id="exSearch" type="text" class="touch-input" placeholder="Cari gerakan... (squat, bench)" oninput="filterExercises(this.value)">
+        <div id="muscleFilter" class="flex gap-1.5 flex-wrap"></div>
+        <div id="exList" class="overflow-y-auto flex-1 max-h-60 divide-y divide-zinc-800/70"></div>
+        <div class="border-t border-zinc-800 pt-3">
+            <p class="text-[11px] text-zinc-500 mb-2">Tambah gerakan custom:</p>
+            <div class="flex flex-col gap-2">
+                <input id="customExName" type="text" class="touch-input" placeholder="Nama gerakan baru">
+                <div class="flex gap-2">
+                    <select id="customExMuscle" class="touch-input flex-1">
+                        <option value="Chest">Chest</option><option value="Back">Back</option>
+                        <option value="Shoulders">Shoulders</option><option value="Biceps">Biceps</option>
+                        <option value="Triceps">Triceps</option><option value="Legs">Legs</option>
+                        <option value="Core">Core</option><option value="Other">Other</option>
+                    </select>
+                    <button onclick="addCustomEx()" class="touch-btn bg-[#C4F129] text-[#111] px-5 text-xs shrink-0">+ Tambah</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="routineModal" class="sheet-modal">
+    <div class="sheet-inner">
+        <div class="flex items-center justify-between">
+            <h3 class="text-base font-bold text-white">Simpan sebagai Rutin</h3>
+            <button onclick="document.getElementById('routineModal').classList.remove('active')" aria-label="Tutup" class="w-11 h-11 flex items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-800 text-xl">×</button>
+        </div>
+        <div>
+            <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Nama Rutin</label>
+            <input id="routineName" type="text" class="touch-input" placeholder="mis. Push Day, Legs A">
+        </div>
+        <div>
+            <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Kategori</label>
+            <select id="routineCategory" class="touch-input">
+                <option value="Push">Push</option><option value="Pull">Pull</option><option value="Legs">Legs</option>
+                <option value="Upper">Upper Body</option><option value="Lower">Lower Body</option>
+                <option value="Full Body">Full Body</option><option value="Custom">Custom</option>
+            </select>
+        </div>
+        <button onclick="saveRoutine()" class="touch-btn w-full bg-[#C4F129] text-[#111] mt-1">Simpan Rutin</button>
+    </div>
+</div>
+
+<script th:src="@{/js/fittrack.js}" src="/js/fittrack.js"></script>
+<script th:inline="javascript">
+const SERVER_USER_EMAIL = /*[[${userEmail}]]*/ '';
+const SERVER_USER_REST  = /*[[${userRest}]]*/ 90;
+FT.initUser(SERVER_USER_EMAIL);
+
+const HISTORY_PAGE_SIZE = 30;
+const EXERCISE_RENDER_LIMIT = 60;
+
+let SESSION = { name: 'Sesi Latihan', date: FT.todayStr(), notes: '', exercises: [] };
+let sessionStart = Date.now();
+let restTimer = null, restTotal = 90, restRemaining = 90;
+let pendingSuperset = false;
+let currentExModalTarget = null;
+let selectedMuscle = '';
+let searchDebounceTimer = null;
+
+let customExercises = [];
+let cachedSessions = [];
+let cachedRoutines = [];
+let historyVisibleCount = HISTORY_PAGE_SIZE;
+
+let isLoadingSessions = true;
+let isLoadingRoutines = true;
+let sessionsError = null;
+let routinesError = null;
+let customExError = null;
+
+let isSavingSession = false;
+let isSavingRoutine = false;
+let isSavingCustomEx = false;
+
+document.getElementById('restInput').value = Number(SERVER_USER_REST) || 90;
+document.getElementById('sessionDateLbl').textContent = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short' });
+
+function showToast(msg, isError = false) {
+    const fb = document.createElement('div');
+    fb.textContent = msg;
+    fb.className = isError
+        ? 'fixed bottom-24 left-1/2 -translate-x-1/2 max-w-[90vw] text-center bg-red-600 text-white font-bold text-xs px-5 py-3 rounded-2xl z-[300] shadow-xl'
+        : 'fixed bottom-24 left-1/2 -translate-x-1/2 max-w-[90vw] text-center bg-[#C4F129] text-[#111] font-bold text-xs px-6 py-3 rounded-full z-[300] shadow-xl';
+    document.body.appendChild(fb);
+    setTimeout(() => fb.remove(), isError ? 5000 : 2500);
+}
+
+const liveDurInterval = setInterval(() => {
+    const durEl = document.getElementById('liveDur');
+    if (!durEl) { clearInterval(liveDurInterval); return; }
+    const diff = Math.max(0, Math.floor((Date.now() - sessionStart) / 1000));
+    const m = Math.floor(diff / 60), s = diff % 60;
+    durEl.textContent = `${m}:${String(s).padStart(2, '0')}`;
+}, 1000);
+
+function startRest(secs) {
+    const safeSecs = Math.min(3600, Math.max(1, parseInt(secs, 10) || 90));
+    restTotal = safeSecs;
+    restRemaining = safeSecs;
+    clearInterval(restTimer);
+    document.getElementById('restOverlay').classList.add('active');
+    updateRestRing();
+    restTimer = setInterval(() => {
+        restRemaining--;
+        updateRestRing();
+        if (restRemaining <= 0) { stopRest(); playBeep(); }
+    }, 1000);
+}
+function stopRest() {
+    clearInterval(restTimer);
+    restTimer = null;
+    document.getElementById('restOverlay').classList.remove('active');
+}
+function updateRestRing() {
+    const secsEl = document.getElementById('restSecs');
+    const ringEl = document.getElementById('restRing');
+    if (!secsEl || !ringEl) return;
+    secsEl.textContent = Math.max(0, restRemaining);
+    const pct = restTotal > 0 ? Math.max(0, Math.min(1, restRemaining / restTotal)) : 0;
+    ringEl.style.background = `conic-gradient(#C4F129 ${pct * 360}deg, #18181b 0deg)`;
+}
+function playBeep() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.connect(g); g.connect(ctx.destination);
+        o.type = 'sine'; o.frequency.value = 880;
+        g.gain.setValueAtTime(.4, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(.001, ctx.currentTime + .6);
+        o.start(); o.stop(ctx.currentTime + .6);
+    } catch (_) {}
+}
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+        stopRest();
+        closeExModal();
+        document.getElementById('routineModal').classList.remove('active');
+    }
+});
+document.getElementById('exModal').addEventListener('click', e => { if (e.target.id === 'exModal') closeExModal(); });
+document.getElementById('routineModal').addEventListener('click', e => { if (e.target.id === 'routineModal') e.target.classList.remove('active'); });
+
+function openExModal(isSuperset, supersetIdx = null) {
+    pendingSuperset = Boolean(isSuperset);
+    currentExModalTarget = supersetIdx;
+    document.getElementById('exSearch').value = '';
+    selectedMuscle = '';
+    renderMuscleFilter();
+    renderExercisePickerList('');
+    document.getElementById('exModal').classList.add('active');
+    setTimeout(() => {
+        const searchEl = document.getElementById('exSearch');
+        if (searchEl) searchEl.focus();
+    }, 50);
+}
+function closeExModal() { document.getElementById('exModal').classList.remove('active'); }
+
+function renderMuscleFilter() {
+    const muscles = [...new Set(FT.EXERCISES.map(e => e.muscle))];
+    document.getElementById('muscleFilter').innerHTML = ['Semua', ...muscles].map(m => {
+        const active = m === selectedMuscle || (!selectedMuscle && m === 'Semua');
+        const safeM = FT.escapeHtml(m);
+        return `<button type="button" data-muscle="${safeM}" onclick="setMuscleFilter(this.dataset.muscle)"
+            class="min-h-[36px] px-3 rounded-full border text-[11px] font-semibold transition ${active ? 'border-[#C4F129] bg-[#C4F129]/15 text-[#C4F129]' : 'border-zinc-700 text-zinc-400'}">
+            ${safeM}
+        </button>`;
+    }).join('');
+}
+function setMuscleFilter(m) {
+    selectedMuscle = m === 'Semua' ? '' : m;
+    renderMuscleFilter();
+    renderExercisePickerList(document.getElementById('exSearch').value);
+}
+
+function filterExercises(q) {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = setTimeout(() => renderExercisePickerList(q), 120);
+}
+
+function renderExercisePickerList(q) {
+    const needle = String(q || '').trim().toLowerCase();
+    const all = [...FT.EXERCISES, ...(Array.isArray(customExercises) ? customExercises : [])]
+        .filter(e => e && typeof e.name === 'string' && e.name.trim());
+    const filtered = all.filter(e => {
+        const nameMatch = !needle || e.name.toLowerCase().includes(needle);
+        const muscleMatch = !selectedMuscle || e.muscle === selectedMuscle;
+        return nameMatch && muscleMatch;
+    });
+
+    const visible = filtered.slice(0, EXERCISE_RENDER_LIMIT);
+    const extraCount = filtered.length - visible.length;
+    const errBanner = customExError
+        ? `<p class="text-[11px] text-amber-400 px-2 py-2">Catatan: gerakan custom gagal dimuat (${FT.escapeHtml(customExError)}).</p>`
+        : '';
+
+    const itemsHtml = visible.map(ex => {
+        const eid = FT.escapeHtml(ex.id || ex.name);
+        const ename = FT.escapeHtml(ex.name);
+        const emuscle = FT.escapeHtml(ex.muscle || 'Other');
+        const eequip = FT.escapeHtml(ex.equipment || '—');
+        return `
+        <button type="button" data-ex-id="${eid}" data-ex-name="${ename}" data-ex-muscle="${emuscle}"
+                onclick="selectExercise(this.dataset.exId, this.dataset.exName, this.dataset.exMuscle)"
+                class="w-full min-h-[52px] flex items-center justify-between px-2 py-2.5 text-left hover:bg-zinc-800/60 transition">
+            <div class="min-w-0 pr-2">
+                <p class="text-sm font-semibold text-zinc-100 truncate">${ename}</p>
+                <p class="text-[11px] text-zinc-500">${emuscle} · ${eequip}</p>
+            </div>
+            <span class="text-[11px] px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300 shrink-0">${emuscle}</span>
+        </button>`;
+    }).join('');
+
+    const moreHint = extraCount > 0
+        ? `<p class="text-[11px] text-zinc-500 text-center py-2">Menampilkan ${visible.length} dari ${filtered.length} gerakan. Persempit pencarian untuk lainnya.</p>`
+        : '';
+
+    document.getElementById('exList').innerHTML =
+        errBanner + (itemsHtml || '<p class="text-zinc-500 text-xs py-4 text-center">Tidak ditemukan.</p>') + moreHint;
+}
+
+async function addCustomEx() {
+    if (isSavingCustomEx) return;
+    const nameEl = document.getElementById('customExName');
+    const name = nameEl.value.trim();
+    const muscle = document.getElementById('customExMuscle').value;
+    if (!name) return;
+
+    isSavingCustomEx = true;
+    try {
+        const ex = { id: FT.genId('cex'), name, muscle, equipment: 'Custom' };
+        const saved = await FT.addCustomExercise(ex);
+        customExercises.push(saved || ex);
+        customExError = null;
+        nameEl.value = '';
+        renderExercisePickerList(document.getElementById('exSearch').value);
+        showToast('Gerakan custom tersimpan di database!');
+    } catch (err) {
+        showToast('Gagal menyimpan gerakan custom: ' + (err.message || err), true);
+    } finally {
+        isSavingCustomEx = false;
+    }
+}
+
+function selectExercise(id, name, muscle) {
+    if (pendingSuperset && currentExModalTarget !== null) {
+        addToSuperset(currentExModalTarget, id, name, muscle);
+    } else if (pendingSuperset) {
+        const idx = addExercise(id, name, muscle, true);
+        closeExModal();
+        openExModal(true, idx);
+        return;
+    } else {
+        addExercise(id, name, muscle, false);
+    }
+    closeExModal();
+}
+
+function addExercise(id, name, muscle, isSuperset = false) {
+    SESSION.exercises.push({
+        exerciseId: id, name, muscle, isSuperset, supersetWith: [],
+        sets: [{ weight: '', reps: '', rpe: '', type: 'Normal', done: false }],
+        notes: ''
+    });
+    renderExercises();
+    updateLiveStats();
+    return SESSION.exercises.length - 1;
+}
+
+function addToSuperset(idx, id, name, muscle) {
+    const target = SESSION.exercises[idx];
+    if (!target) return;
+    if (!Array.isArray(target.supersetWith)) target.supersetWith = [];
+    target.supersetWith.push({ exerciseId: id, name, muscle });
+    renderExercises();
+}
+
+function removeExercise(idx) {
+    SESSION.exercises.splice(idx, 1);
+    renderExercises();
+    updateLiveStats();
+}
+
+function addSet(idx) {
+    const ex = SESSION.exercises[idx];
+    if (!ex) return;
+    const sets = Array.isArray(ex.sets) ? ex.sets : [];
+    const lastSet = sets.length ? sets[sets.length - 1] : {};
+    sets.push({
+        weight: lastSet.weight || '',
+        reps: lastSet.reps || '',
+        rpe: '', type: 'Normal', done: false
+    });
+    ex.sets = sets;
+    renderExercises();
+}
+
+function updateSet(exIdx, setIdx, field, val) {
+    const ex = SESSION.exercises[exIdx];
+    if (!ex || !Array.isArray(ex.sets) || !ex.sets[setIdx]) return;
+    ex.sets[setIdx][field] = val;
+    if (field === 'done' && val === true) {
+        const restSecs = parseInt(document.getElementById('restInput').value, 10) || 90;
+        startRest(restSecs);
+    }
+    if (field === 'done' || field === 'type') {
+        renderExercises();
+    }
+    updateLiveStats();
+}
+
+const SET_TYPES = ['Normal', 'Warm-up', 'Failure', 'Drop Set'];
+const SET_TYPE_COLORS = { 'Normal': '#18181b', 'Warm-up': '#172554', 'Failure': '#450a0a', 'Drop Set': '#3b0764' };
+const SET_TYPE_TEXT = { 'Normal': '#a1a1aa', 'Warm-up': '#60a5fa', 'Failure': '#f87171', 'Drop Set': '#c084fc' };
+
+function renderExercises() {
+    const el = document.getElementById('exerciseList');
+    if (!el) return;
+    if (!SESSION.exercises.length) {
+        el.innerHTML = `<div class="m-card text-center py-8 text-zinc-500 text-xs">
+            Ketuk "+ Tambah Gerakan" untuk mulai mencatat latihanmu.
+        </div>`;
+        return;
+    }
+    el.innerHTML = SESSION.exercises.map((ex, i) => {
+        const supersetList = Array.isArray(ex.supersetWith) ? ex.supersetWith : [];
+        const setsList = Array.isArray(ex.sets) ? ex.sets : [];
+        return `
+        <div class="m-card space-y-3" id="ex-${i}">
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-sm font-bold text-[#C4F129] truncate">${FT.escapeHtml(ex.name)}</span>
+                        ${ex.isSuperset ? '<span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-950 text-purple-300 font-bold">SUPERSET</span>' : ''}
+                    </div>
+                    <p class="text-[11px] text-zinc-500">${FT.escapeHtml(ex.muscle)}</p>
+                    ${supersetList.map(s => `<p class="text-[11px] text-purple-400 mt-0.5">+ ${FT.escapeHtml(s.name)}</p>`).join('')}
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    ${ex.isSuperset ? `<button type="button" onclick="openExModal(true,${i})" class="min-h-[44px] px-2.5 rounded-xl border border-zinc-700 text-[11px] font-semibold text-zinc-200">+ Pasang</button>` : ''}
+                    <button type="button" onclick="removeExercise(${i})" aria-label="Hapus gerakan" class="w-11 h-11 flex items-center justify-center rounded-xl text-zinc-500 hover:text-red-400 text-base">✕</button>
+                </div>
+            </div>
+
+            <div class="set-grid text-[10px] font-semibold uppercase tracking-wider text-zinc-500 px-0.5">
+                <span class="text-center">Set</span>
+                <span class="text-center">Kg</span>
+                <span class="text-center">Reps</span>
+                <span class="text-center">RPE</span>
+                <span class="text-center">Tipe</span>
+                <span class="text-center">✓</span>
+            </div>
+
+            <div class="flex flex-col gap-2" id="sets-${i}">
+                ${setsList.map((s, j) => `
+                    <div class="set-grid">
+                        <span class="text-xs font-bold text-zinc-500 text-center">${j + 1}</span>
+                        <input class="set-input ${s.done ? 'opacity-60' : ''}" type="number" step=".5" min="0" placeholder="0"
+                               value="${FT.escapeHtml(s.weight)}" oninput="updateSet(${i},${j},'weight',this.value)">
+                        <input class="set-input ${s.done ? 'opacity-60' : ''}" type="number" min="1" placeholder="0"
+                               value="${FT.escapeHtml(s.reps)}" oninput="updateSet(${i},${j},'reps',this.value)">
+                        <input class="set-input ${s.done ? 'opacity-60' : ''}" type="number" min="1" max="10" step=".5" placeholder="-"
+                               value="${FT.escapeHtml(s.rpe)}" oninput="updateSet(${i},${j},'rpe',this.value)">
+                        <select class="set-type-sel" onchange="updateSet(${i},${j},'type',this.value)"
+                                style="background:${SET_TYPE_COLORS[s.type] || '#18181b'};color:${SET_TYPE_TEXT[s.type] || '#a1a1aa'}">
+                            ${SET_TYPES.map(t => `<option value="${t}" ${s.type === t ? 'selected' : ''}>${t}</option>`).join('')}
+                        </select>
+                        <button type="button" onclick="updateSet(${i},${j},'done',${!s.done})"
+                                class="set-check-btn ${s.done ? 'done' : ''}" aria-label="Tandai set selesai">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                        </button>
+                    </div>
+                `).join('')}
+            </div>
+
+            <div class="flex flex-col gap-2 pt-1">
+                <button type="button" onclick="addSet(${i})" class="w-full min-h-[44px] rounded-xl border border-dashed border-zinc-700 text-xs font-semibold text-zinc-300 hover:border-[#C4F129] hover:text-[#C4F129] transition">
+                    + Tambah Set
+                </button>
+                <input type="text" class="touch-input text-xs" placeholder="Catatan gerakan..." value="${FT.escapeHtml(ex.notes || '')}"
+                       onchange="if(SESSION.exercises[${i}]) SESSION.exercises[${i}].notes=this.value">
+            </div>
+        </div>
+    `;
+    }).join('');
+}
+
+function updateLiveStats() {
+    let vol = 0, sets = 0;
+    SESSION.exercises.forEach(ex => {
+        (Array.isArray(ex.sets) ? ex.sets : []).forEach(s => {
+            if (s.done) {
+                vol += (parseFloat(s.weight) || 0) * (parseInt(s.reps, 10) || 0);
+                sets++;
+            }
+        });
+    });
+    document.getElementById('liveVol').textContent = vol.toLocaleString('id-ID') + ' kg';
+    document.getElementById('liveSets').textContent = sets;
+}
+
+async function finishSession() {
+    if (isSavingSession) return;
+    if (!SESSION.exercises.length) { showToast('Tambahkan minimal satu gerakan dulu.', true); return; }
+    const btn = document.getElementById('finishSessionBtn');
+    const origText = btn ? btn.textContent : 'Selesai';
+    isSavingSession = true;
+    if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+
+    try {
+        const sessionPayload = {
+            id: FT.genId('sess'),
+            name: (document.getElementById('sessionName').value || '').trim() || 'Sesi Latihan',
+            notes: document.getElementById('sessionNotes').value || '',
+            date: FT.todayStr(),
+            durationSecs: Math.max(0, Math.floor((Date.now() - sessionStart) / 1000)),
+            exercises: SESSION.exercises.map(ex => ({
+                exerciseId: ex.exerciseId,
+                name: ex.name,
+                muscle: ex.muscle,
+                isSuperset: Boolean(ex.isSuperset),
+                supersetWith: Array.isArray(ex.supersetWith) ? ex.supersetWith.map(sw => ({ ...sw })) : [],
+                notes: ex.notes || '',
+                sets: (Array.isArray(ex.sets) ? ex.sets : []).map(s => ({
+                    weight: s.weight === '' ? '' : String(s.weight),
+                    reps: s.reps === '' ? '' : String(s.reps),
+                    rpe: s.rpe === '' ? '' : String(s.rpe),
+                    type: s.type || 'Normal',
+                    done: Boolean(s.done)
+                }))
+            }))
+        };
+        const saved = await FT.addSession(sessionPayload);
+        SESSION = { name: 'Sesi Latihan', date: FT.todayStr(), notes: '', exercises: [] };
+        sessionStart = Date.now();
+        document.getElementById('sessionName').value = 'Sesi Latihan';
+        document.getElementById('sessionNotes').value = '';
+        renderExercises();
+        updateLiveStats();
+        showToast('Sesi berhasil disimpan ke database!');
+
+        cachedSessions.unshift(saved || sessionPayload);
+        sessionsError = null;
+        renderHistory();
+        refreshSessionsFromServer();
+    } catch (err) {
+        showToast('Gagal menyimpan sesi: ' + (err.message || err), true);
+    } finally {
+        isSavingSession = false;
+        if (btn) { btn.disabled = false; btn.textContent = origText; }
+    }
+}
+
+function openRoutineModal() {
+    if (!SESSION.exercises.length) { showToast('Tambahkan gerakan dulu.', true); return; }
+    document.getElementById('routineName').value = document.getElementById('sessionName').value || '';
+    document.getElementById('routineModal').classList.add('active');
+}
+
+async function saveRoutine() {
+    if (isSavingRoutine) return;
+    const name = document.getElementById('routineName').value.trim();
+    if (!name) { showToast('Masukkan nama rutin.', true); return; }
+    isSavingRoutine = true;
+    try {
+        const routinePayload = {
+            id: FT.genId('rout'),
+            name,
+            category: document.getElementById('routineCategory').value,
+            exercises: SESSION.exercises.map(ex => ({
+                exerciseId: ex.exerciseId,
+                name: ex.name,
+                muscle: ex.muscle,
+                sets: Array.isArray(ex.sets) ? ex.sets.length : 1
+            }))
+        };
+        const saved = await FT.addRoutine(routinePayload);
+        cachedRoutines.push(saved || routinePayload);
+        routinesError = null;
+        document.getElementById('routineModal').classList.remove('active');
+        renderSideRoutines();
+        showToast('Rutin berhasil disimpan!');
+    } catch (err) {
+        showToast('Gagal menyimpan rutin: ' + (err.message || err), true);
+    } finally {
+        isSavingRoutine = false;
+    }
+}
+
+async function loadRoutine(id) {
+    try {
+        let r = cachedRoutines.find(x => String(x.id) === String(id));
+        if (!r && isLoadingRoutines) {
+            cachedRoutines = await FT.getRoutines();
+            isLoadingRoutines = false;
+            routinesError = null;
+            renderSideRoutines();
+            r = cachedRoutines.find(x => String(x.id) === String(id));
+        }
+        if (!r) return;
+        SESSION.exercises = (Array.isArray(r.exercises) ? r.exercises : []).map(e => ({
+            exerciseId: e.exerciseId, name: e.name, muscle: e.muscle,
+            isSuperset: false, supersetWith: [],
+            sets: Array.from({ length: Math.max(1, parseInt(e.sets, 10) || 3) }, () => ({ weight: '', reps: '', rpe: '', type: 'Normal', done: false })),
+            notes: ''
+        }));
+        document.getElementById('sessionName').value = r.name || 'Sesi Latihan';
+        renderExercises();
+        updateLiveStats();
+    } catch (err) {
+        showToast('Gagal memuat rutin: ' + (err.message || err), true);
+    }
+}
+
+async function deleteRoutine(id) {
+    if (!confirm('Hapus rutin ini?')) return;
+    try {
+        await FT.deleteRoutine(id);
+        cachedRoutines = cachedRoutines.filter(x => String(x.id) !== String(id));
+        renderSideRoutines();
+        showToast('Rutin dihapus.');
+    } catch (err) {
+        showToast('Gagal menghapus rutin: ' + (err.message || err), true);
+    }
+}
+
+function renderSideRoutines() {
+    const el = document.getElementById('sideRoutines');
+    const noEl = document.getElementById('noRoutines');
+    if (isLoadingRoutines) {
+        el.style.display = 'none';
+        noEl.style.display = 'block';
+        noEl.className = 'text-xs text-zinc-400';
+        noEl.textContent = 'Memuat rutin dari database...';
+        return;
+    }
+    if (routinesError) {
+        el.style.display = 'none';
+        noEl.style.display = 'block';
+        noEl.className = 'text-xs text-red-400 space-y-2';
+        noEl.innerHTML = `<p>Gagal memuat rutin: ${FT.escapeHtml(routinesError)}</p>
+            <button type="button" onclick="refreshRoutinesFromServer()" class="min-h-[36px] px-3 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-200 text-[11px] font-semibold">Muat Ulang</button>`;
+        return;
+    }
+    if (!cachedRoutines.length) {
+        el.style.display = 'none';
+        noEl.style.display = 'block';
+        noEl.className = 'text-xs text-zinc-500';
+        noEl.textContent = 'Belum ada rutin tersimpan.';
+        return;
+    }
+    noEl.style.display = 'none';
+    el.style.display = 'flex';
+    el.innerHTML = cachedRoutines.map(r => {
+        const rid = FT.escapeHtml(r.id);
+        return `
+        <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#111113] border border-zinc-800">
+            <div class="min-w-0 pr-2">
+                <p class="text-xs font-bold text-white truncate">${FT.escapeHtml(r.name)}</p>
+                <p class="text-[11px] text-zinc-500">${FT.escapeHtml(r.category || 'Custom')} · ${(Array.isArray(r.exercises) ? r.exercises : []).length} gerakan</p>
+            </div>
+            <div class="flex gap-1.5 shrink-0">
+                <button type="button" data-rid="${rid}" onclick="loadRoutine(this.dataset.rid)" class="min-h-[44px] px-3.5 rounded-xl bg-[#C4F129]/15 border border-[#C4F129]/40 text-xs font-bold text-[#C4F129]">Mulai</button>
+                <button type="button" data-rid="${rid}" onclick="deleteRoutine(this.dataset.rid)" class="w-11 h-11 flex items-center justify-center rounded-xl text-zinc-500 hover:text-red-400">✕</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+function showMoreHistory() {
+    historyVisibleCount += HISTORY_PAGE_SIZE;
+    renderHistory();
+}
+
+function renderHistory() {
+    const el = document.getElementById('historyList');
+    const countEl = document.getElementById('histCount');
+    if (isLoadingSessions) {
+        countEl.textContent = 'Memuat...';
+        el.innerHTML = '<p class="text-zinc-400 text-xs py-2">Memuat riwayat latihan dari database...</p>';
+        return;
+    }
+    if (sessionsError) {
+        countEl.textContent = 'Error';
+        el.innerHTML = `<div class="text-xs text-red-400 space-y-2">
+            <p>Gagal memuat riwayat: ${FT.escapeHtml(sessionsError)}</p>
+            <button type="button" onclick="refreshSessionsFromServer()" class="min-h-[36px] px-3 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-200 text-[11px] font-semibold">Muat Ulang</button>
+        </div>`;
+        return;
+    }
+    countEl.textContent = cachedSessions.length + ' sesi';
+    if (!cachedSessions.length) {
+        el.innerHTML = '<p class="text-zinc-500 text-xs">Belum ada sesi tersimpan.</p>';
+        return;
+    }
+
+    const visible = cachedSessions.slice(0, historyVisibleCount);
+    const remaining = cachedSessions.length - visible.length;
+    const rowsHtml = visible.map(s => {
+        const vol = FT.calcVolume(s);
+        const dur = s.durationSecs ? `${Math.floor(s.durationSecs / 60)}m` : '—';
+        const sid = FT.escapeHtml(s.id);
+        return `<div class="flex items-center justify-between p-3 rounded-xl bg-[#111113] border border-zinc-800">
+            <div class="min-w-0 pr-2">
+                <p class="font-semibold text-zinc-100 text-xs truncate">${FT.escapeHtml(s.name || 'Sesi')}</p>
+                <p class="text-[11px] text-zinc-500 mt-0.5">${FT.fmtDate(s.date)} · ${(Array.isArray(s.exercises) ? s.exercises : []).length} gerakan · ${dur}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[#C4F129] font-bold text-xs tabular-nums">${vol.toLocaleString('id-ID')} kg</span>
+                <button type="button" data-sid="${sid}" onclick="deleteSession(this.dataset.sid)" class="min-h-[44px] px-2 text-xs text-zinc-500 hover:text-red-400">Hapus</button>
+            </div>
+        </div>`;
+    }).join('');
+
+    const moreBtn = remaining > 0
+        ? `<button type="button" onclick="showMoreHistory()" class="w-full min-h-[40px] mt-1 rounded-xl border border-zinc-700 bg-zinc-900 text-xs font-semibold text-zinc-300 hover:border-[#C4F129]">Tampilkan ${Math.min(HISTORY_PAGE_SIZE, remaining)} sesi lagi (${remaining} tersisa)</button>`
+        : '';
+
+    el.innerHTML = rowsHtml + moreBtn;
+}
+
+async function deleteSession(id) {
+    if (!confirm('Hapus sesi ini?')) return;
+    try {
+        await FT.deleteSession(id);
+        cachedSessions = cachedSessions.filter(s => String(s.id) !== String(id));
+        renderHistory();
+        showToast('Sesi dihapus dari database.');
+    } catch (err) {
+        showToast('Gagal menghapus sesi: ' + (err.message || err), true);
+    }
+}
+
+async function refreshSessionsFromServer() {
+    if (!cachedSessions.length) {
+        isLoadingSessions = true;
+        renderHistory();
+    }
+    try {
+        const list = await FT.getSessions();
+        cachedSessions = Array.isArray(list) ? list : [];
+        sessionsError = null;
+    } catch (err) {
+        sessionsError = err.message || String(err);
+    } finally {
+        isLoadingSessions = false;
+        renderHistory();
+    }
+}
+
+async function refreshRoutinesFromServer() {
+    isLoadingRoutines = true;
+    routinesError = null;
+    renderSideRoutines();
+    try {
+        const list = await FT.getRoutines();
+        cachedRoutines = Array.isArray(list) ? list : [];
+        routinesError = null;
+    } catch (err) {
+        routinesError = err.message || String(err);
+    } finally {
+        isLoadingRoutines = false;
+        renderSideRoutines();
+    }
+}
+
+async function initWorkoutPage() {
+    renderExercises();
+    renderHistory();
+    renderSideRoutines();
+
+    const [customRes, sessionsRes, routinesRes] = await Promise.allSettled([
+        FT.getCustomExercises(),
+        FT.getSessions(),
+        FT.getRoutines()
+    ]);
+
+    if (customRes.status === 'fulfilled') {
+        customExercises = Array.isArray(customRes.value) ? customRes.value : [];
+        customExError = null;
+    } else {
+        customExError = customRes.reason ? (customRes.reason.message || String(customRes.reason)) : 'Error tidak diketahui';
+    }
+
+    if (sessionsRes.status === 'fulfilled') {
+        cachedSessions = Array.isArray(sessionsRes.value) ? sessionsRes.value : [];
+        sessionsError = null;
+    } else {
+        sessionsError = sessionsRes.reason ? (sessionsRes.reason.message || String(sessionsRes.reason)) : 'Error tidak diketahui';
+    }
+    isLoadingSessions = false;
+
+    if (routinesRes.status === 'fulfilled') {
+        cachedRoutines = Array.isArray(routinesRes.value) ? routinesRes.value : [];
+        routinesError = null;
+    } else {
+        routinesError = routinesRes.reason ? (routinesRes.reason.message || String(routinesRes.reason)) : 'Error tidak diketahui';
+    }
+    isLoadingRoutines = false;
+
+    renderHistory();
+    renderSideRoutines();
+
+    const urlParams = new URLSearchParams(location.search);
+    const routineId = urlParams.get('routine');
+    if (routineId) {
+        await loadRoutine(routineId);
+    }
+}
+
+initWorkoutPage();
+</script>
+<script th:src="@{/js/nav-transitions.js}" src="/js/nav-transitions.js"></script>
+</body>
+</html>

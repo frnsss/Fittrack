@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin | FitTrack</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" th:href="@{/css/style.css}" href="/css/style.css">
+</head>
+<body>
+<div class="app-shell" style="background-color: #09090b;">
+
+    <header class="app-header" style="background: rgba(9, 9, 11, 0.92);">
+        <div class="flex items-center gap-2">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-[#c6f806]"></span>
+            <h1 class="font-display text-lg font-bold tracking-tight text-white">Admin Dashboard</h1>
+        </div>
+        <a href="/logout" class="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-full border border-zinc-800 text-xs font-semibold text-zinc-400 hover:text-red-400 no-underline">Keluar</a>
+    </header>
+
+    <main class="app-content">
+        <section>
+            <p class="text-[11px] font-bold uppercase tracking-widest text-[#c6f806]">ADMIN AREA</p>
+            <h2 class="font-display text-2xl font-bold leading-tight tracking-tight text-white mt-0.5">Ringkasan Gym</h2>
+            <p class="text-xs text-zinc-400 mt-1">Pantau keanggotaan dan transaksi membership real-time.</p>
+        </section>
+
+        <section class="grid grid-cols-2 gap-3 w-full">
+            <div class="m-card">
+                <p class="text-[11px] text-zinc-400 uppercase tracking-wider">Total Member</p>
+                <p id="adminTotalMembers" class="font-display text-2xl font-bold leading-tight tracking-tight text-white mt-1.5 tabular-nums" th:text="${totalMembers}">0</p>
+            </div>
+            <div class="m-card">
+                <p class="text-[11px] text-zinc-400 uppercase tracking-wider">Membership Aktif</p>
+                <p id="adminActiveMembers" class="font-display text-2xl font-bold leading-tight tracking-tight text-[#c6f806] mt-1.5 tabular-nums" th:text="${activeMembersCount}">0</p>
+            </div>
+            <div class="m-card">
+                <p class="text-[11px] text-zinc-400 uppercase tracking-wider">Belum Aktif</p>
+                <p id="adminInactiveMembers" class="font-display text-2xl font-bold leading-tight tracking-tight text-amber-400 mt-1.5 tabular-nums" th:text="${totalMembers - activeMembersCount}">0</p>
+            </div>
+            <div class="m-card">
+                <p class="text-[11px] text-zinc-400 uppercase tracking-wider">Total Transaksi</p>
+                <p id="adminNewPurchases" class="font-display text-2xl font-bold leading-tight tracking-tight text-sky-400 mt-1.5 tabular-nums" th:text="${totalTransactions}">0</p>
+            </div>
+        </section>
+
+        <section class="m-card" aria-label="Total Pemasukan">
+            <p class="text-[11px] text-zinc-400 uppercase tracking-wider">Total Pemasukan</p>
+            <p id="adminTotalRevenue"
+               class="font-display text-[26px] font-bold leading-tight tracking-tight text-[#c6f806] mt-1.5 tabular-nums"
+               th:text="'Rp ' + ${#numbers.formatInteger(totalRevenue != null ? totalRevenue : 0, 1, 'POINT')}">Rp 0</p>
+            <p id="adminRevenueCount"
+               class="text-[11px] text-zinc-400 mt-1"
+               th:text="'Akumulasi dari ' + ${totalTransactions != null ? totalTransactions : 0} + ' transaksi'">Akumulasi dari 0 transaksi</p>
+        </section>
+
+        <section class="m-card space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h3 class="font-display text-base font-semibold tracking-tight text-white">Riwayat &amp; Tracking Membership</h3>
+                    <p class="text-[11px] text-zinc-400"></p>
+                </div>
+                <span class="inline-flex items-center gap-1 rounded-full bg-[#c6f806]/10 border border-[#c6f806]/30 px-2.5 py-1 text-[10px] font-semibold text-[#c6f806]">
+                    <span class="w-1.5 h-1.5 rounded-full bg-[#c6f806] animate-pulse"></span>
+                    Live
+                </span>
+            </div>
+
+            <div id="membershipTrackingList" class="divide-y divide-zinc-800/80 text-xs">
+                <p th:if="${#lists.isEmpty(recentTransactions)}" class="text-zinc-500 py-3">Belum ada transaksi pembelian kartu membership.</p>
+                <div th:each="tx : ${recentTransactions}"
+                     th:with="isTxActive=${tx.status != null and #strings.equalsIgnoreCase(tx.status, 'Aktif') and tx.user != null and (tx.user.deleted == null or !tx.user.deleted)}"
+                     class="py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-2.5">
+                    <div class="flex-1 min-w-0 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="font-bold text-white text-sm truncate" th:text="${tx.user.namaLengkap}">Member</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 bg-[#c6f806]/15 text-[#c6f806] border border-[#c6f806]/40" th:text="${tx.plan.namaPaket}">Silver</span>
+                            </div>
+                            <span class="font-display font-bold text-[#c6f806] text-xs shrink-0" th:text="'Rp ' + ${#numbers.formatInteger(tx.totalBayar, 3, 'POINT')}">Rp 100.000</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-400">
+                            <span class="truncate" th:text="${tx.metodePembayaran} + ' · ' + ${tx.tanggalMulai} + ' – ' + ${tx.tanggalBerakhir}">QRIS</span>
+                            <span th:if="${isTxActive}" class="text-emerald-400 font-semibold shrink-0">Aktif</span>
+                            <span th:unless="${isTxActive}" class="px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 bg-red-500/15 text-red-400 border border-red-500/30">Berakhir</span>
+                        </div>
+                    </div>
+                    <button th:if="${isTxActive}"
+                            type="button"
+                            title="Hapus Member"
+                            aria-label="Hapus Member"
+                            th:attr="data-user-id=${tx.user.id}, data-member-name=${tx.user.namaLengkap}, data-plan-label=${tx.plan.namaPaket + ' • Aktif'}"
+                            onclick="confirmDeleteFromOverview(this)"
+                            class="w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-red-400/80 hover:text-red-300 hover:bg-red-500/15 active:scale-95 transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <a href="/admin/members" class="touch-btn w-full bg-[#c6f806] text-black">
+            Kelola Member →
+        </a>
+    </main>
+
+    <nav class="bottom-nav" style="grid-template-columns: repeat(3, 1fr);" aria-label="Navigasi Admin">
+        <a href="/admin/dashboard" class="bottom-nav-item active">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Overview</span>
+        </a>
+        <a href="/admin/members" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Members</span>
+        </a>
+        <a href="/logout" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Keluar</span>
+        </a>
+    </nav>
+
+</div>
+
+<script th:src="@{/js/admin-delete-modal.js}" src="/js/admin-delete-modal.js"></script>
+<script>
+    (function () {
+        const idrFormatter = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
+        const formatRupiah = (amount) => 'Rp ' + idrFormatter.format(Number(amount) || 0);
+
+        const elTotalMembers = document.getElementById('adminTotalMembers');
+        const elActiveMembers = document.getElementById('adminActiveMembers');
+        const elInactiveMembers = document.getElementById('adminInactiveMembers');
+        const elTotalTx = document.getElementById('adminNewPurchases');
+        const elTotalRevenue = document.getElementById('adminTotalRevenue');
+        const elRevenueCount = document.getElementById('adminRevenueCount');
+        const elTrackingList = document.getElementById('membershipTrackingList');
+
+        function createEl(tag, className, text) {
+            const el = document.createElement(tag);
+            if (className) el.className = className;
+            if (text !== undefined && text !== null) el.textContent = text;
+            return el;
+        }
+
+        function renderTransactions(transactions) {
+            if (!elTrackingList) return;
+            const fragment = document.createDocumentFragment();
+            if (!Array.isArray(transactions) || transactions.length === 0) {
+                fragment.appendChild(createEl('p', 'text-zinc-500 py-3', 'Belum ada transaksi pembelian kartu membership.'));
+            } else {
+                transactions.forEach((tx) => {
+                    const isTxActive = Boolean(tx.canDelete) || tx.status === 'Aktif';
+                    const item = createEl('div', 'py-3 first:pt-1 last:pb-1 flex items-center justify-between gap-2.5');
+                    const contentCol = createEl('div', 'flex-1 min-w-0 space-y-1.5');
+
+                    const topRow = createEl('div', 'flex items-center justify-between gap-2');
+                    const leftGroup = createEl('div', 'flex items-center gap-2 min-w-0');
+                    leftGroup.appendChild(createEl('span', 'font-bold text-white text-sm truncate', tx.memberName || 'Member'));
+                    leftGroup.appendChild(createEl('span', 'px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 bg-[#c6f806]/15 text-[#c6f806] border border-[#c6f806]/40', tx.planName || ''));
+                    topRow.appendChild(leftGroup);
+                    topRow.appendChild(createEl('span', 'font-display font-bold text-[#c6f806] text-xs shrink-0', formatRupiah(tx.totalBayar)));
+
+                    const bottomRow = createEl('div', 'flex items-center justify-between gap-2 text-[11px] text-zinc-400');
+                    const period = `${tx.metodePembayaran || ''} · ${tx.tanggalMulai || ''} – ${tx.tanggalBerakhir || ''}`;
+                    bottomRow.appendChild(createEl('span', 'truncate', period));
+                    if (isTxActive) {
+                        bottomRow.appendChild(createEl('span', 'text-emerald-400 font-semibold shrink-0', 'Aktif'));
+                    } else {
+                        bottomRow.appendChild(createEl('span', 'px-2 py-0.5 rounded-full text-[10px] font-semibold shrink-0 bg-red-500/15 text-red-400 border border-red-500/30', 'Berakhir'));
+                    }
+
+                    contentCol.append(topRow, bottomRow);
+                    item.appendChild(contentCol);
+
+                    if (tx.canDelete && tx.userId && window.FTAdminDeleteModal) {
+                        const delBtn = createEl('button', 'w-9 h-9 rounded-full shrink-0 flex items-center justify-center text-red-400/80 hover:text-red-300 hover:bg-red-500/15 active:scale-95 transition');
+                        delBtn.type = 'button';
+                        delBtn.title = 'Hapus Member';
+                        delBtn.setAttribute('aria-label', 'Hapus Member');
+                        delBtn.appendChild(window.FTAdminDeleteModal.createTrashSvg('w-4 h-4'));
+                        delBtn.addEventListener('click', () => {
+                            window.FTAdminDeleteModal.open({
+                                userId: tx.userId,
+                                memberName: tx.memberName || 'Member',
+                                planLabel: `${tx.planName || 'Member'} • Aktif`,
+                                onSuccess: refreshSummary,
+                            });
+                        });
+                        item.appendChild(delBtn);
+                    }
+
+                    fragment.appendChild(item);
+                });
+            }
+            elTrackingList.replaceChildren(fragment);
+        }
+
+        let inflight = false;
+        async function refreshSummary() {
+            if (inflight || document.visibilityState === 'hidden') return;
+            inflight = true;
+            try {
+                const res = await fetch('/api/admin/summary', { headers: { 'Accept': 'application/json' } });
+                const contentType = res.headers.get('content-type') || '';
+                if (!res.ok || !contentType.includes('application/json')) return;
+                const data = await res.json();
+
+                if (elTotalMembers) elTotalMembers.textContent = data.totalMembers ?? 0;
+                if (elActiveMembers) elActiveMembers.textContent = data.activeMembersCount ?? 0;
+                if (elInactiveMembers) elInactiveMembers.textContent = data.inactiveMembersCount ?? 0;
+                if (elTotalTx) elTotalTx.textContent = data.totalTransactions ?? 0;
+                if (elTotalRevenue) elTotalRevenue.textContent = formatRupiah(data.totalRevenue);
+                if (elRevenueCount) elRevenueCount.textContent = `Akumulasi dari ${data.totalTransactions ?? 0} transaksi`;
+                renderTransactions(data.recentTransactions);
+            } catch (_) {
+
+            } finally {
+                inflight = false;
+            }
+        }
+
+        window.confirmDeleteFromOverview = function (btn) {
+            if (!window.FTAdminDeleteModal) return;
+            window.FTAdminDeleteModal.open({
+                userId: btn.getAttribute('data-user-id'),
+                memberName: btn.getAttribute('data-member-name'),
+                planLabel: btn.getAttribute('data-plan-label'),
+                onSuccess: refreshSummary,
+            });
+        };
+
+        setInterval(refreshSummary, 5000);
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') refreshSummary();
+        });
+    })();
+</script>
+</body>
+</html>

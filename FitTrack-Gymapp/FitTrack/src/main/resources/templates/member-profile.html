@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil — FitTrack</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" th:href="@{/css/style.css}" href="/css/style.css">
+    <script>
+        (function(){try{var r=sessionStorage.getItem('ft_nav_transition');if(!r)return;var d=JSON.parse(r);var p=location.pathname.replace(/\/+$/,'');var routes=['/member/dashboard','/member/workout','/member/progress','/member/profile'];if(d&&d.toIdx===routes.indexOf(p)&&Date.now()-d.ts<5000){document.documentElement.classList.add('ft-prep-enter',d.dir>=0?'ft-dir-fwd':'ft-dir-back');setTimeout(function(){document.documentElement.classList.remove('ft-prep-enter');},1200);}}catch(e){}})();
+    </script>
+</head>
+<body>
+<div class="app-shell">
+
+    <header class="app-header">
+        <div class="flex items-center gap-2">
+            <a href="/member/dashboard" aria-label="Kembali ke Dashboard" class="flex h-11 w-11 -ml-2 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800/70 no-underline">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </a>
+            <h1 class="font-display text-lg font-bold leading-tight tracking-tight text-white">Profil &amp; Pengaturan</h1>
+        </div>
+        <a href="/logout" class="inline-flex items-center justify-center min-h-[44px] px-3.5 rounded-full border border-zinc-800 text-xs font-semibold text-zinc-400 hover:text-red-400 hover:border-red-500/40 no-underline transition">Keluar</a>
+    </header>
+
+    <main class="app-content">
+
+        <section class="m-card flex items-center gap-3.5">
+            <div class="relative shrink-0">
+                <div id="avatar" class="flex h-14 w-14 items-center justify-center rounded-full bg-[#C4F129] text-[#111] text-xl font-extrabold overflow-hidden"
+                     th:text="${userInitial}">M</div>
+                <label for="avatarInput" class="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-zinc-800 border border-zinc-600 flex items-center justify-center cursor-pointer hover:bg-zinc-700 transition" title="Ganti foto profil">
+                    <svg class="w-3.5 h-3.5 text-zinc-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 1 1 3.536 3.536L7.5 20.5H4v-3.5L16.732 3.732z"/></svg>
+                </label>
+                <input id="avatarInput" type="file" accept="image/*" class="hidden">
+            </div>
+            <div class="min-w-0">
+                <h2 id="profileTitle" class="font-display text-lg font-bold leading-tight tracking-tight text-white truncate" th:text="${userName}">Member FitTrack</h2>
+                <p id="profileGoalSub" class="text-xs text-[#C4F129] mt-0.5" th:text="${userGoal}">Build Muscle</p>
+            </div>
+        </section>
+
+        <section class="grid grid-cols-2 gap-3 w-full">
+            <div class="m-card text-center py-3.5">
+                <p class="font-display text-2xl font-bold leading-tight tracking-tight text-[#C4F129] tabular-nums" id="pSessions">0</p>
+                <p class="text-[11px] text-zinc-500 uppercase tracking-wider mt-0.5">Total Sesi</p>
+            </div>
+            <div class="m-card text-center py-3.5">
+                <p class="font-display text-2xl font-bold leading-tight tracking-tight text-[#C4F129] tabular-nums" id="pVolume">0</p>
+                <p class="text-[11px] text-zinc-500 uppercase tracking-wider mt-0.5">Volume Terakhir (kg)</p>
+            </div>
+            <div class="m-card text-center py-3.5">
+                <p class="font-display text-2xl font-bold leading-tight tracking-tight text-white tabular-nums" id="pRoutines">0</p>
+                <p class="text-[11px] text-zinc-500 uppercase tracking-wider mt-0.5">Rutin Tersimpan</p>
+            </div>
+            <div class="m-card text-center py-3.5">
+                <p class="font-display text-2xl font-bold leading-tight tracking-tight text-white tabular-nums" id="pDays">0</p>
+                <p class="text-[11px] text-zinc-500 uppercase tracking-wider mt-0.5">Hari Aktif</p>
+            </div>
+        </section>
+
+        <section class="m-card space-y-3.5">
+            <h3 class="text-sm font-bold text-white">Data Diri</h3>
+            <div>
+                <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Nama Lengkap</label>
+                <input id="pName" type="text" class="touch-input" placeholder="Nama kamu">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Tinggi (cm)</label>
+                    <input id="pHeight" type="number" class="touch-input" placeholder="170">
+                </div>
+                <div>
+                    <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Berat (kg)</label>
+                    <input id="pWeight" type="number" step=".1" class="touch-input" placeholder="70.0">
+                </div>
+                <div>
+                    <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Usia</label>
+                    <input id="pAge" type="number" class="touch-input" placeholder="25">
+                </div>
+                <div>
+                    <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Gender</label>
+                    <select id="pGender" class="touch-input">
+                        <option value="male">Laki-laki</option>
+                        <option value="female">Perempuan</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <section class="m-card space-y-3.5">
+            <h3 class="text-sm font-bold text-white">Target &amp; Preferensi</h3>
+            <div>
+                <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Tujuan Latihan</label>
+                <select id="pGoal" class="touch-input">
+                    <option value="Build Muscle">Build Muscle</option>
+                    <option value="Lose Weight">Lose Weight</option>
+                    <option value="Strength">Strength</option>
+                    <option value="Endurance">Endurance</option>
+                    <option value="General Fitness">General Fitness</option>
+                </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Satuan Beban</label>
+                    <select id="pUnit" class="touch-input">
+                        <option value="kg">Kilogram (kg)</option>
+                        <option value="lbs">Pound (lbs)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] text-zinc-500 uppercase tracking-wider mb-1">Rest Timer</label>
+                    <input id="pRest" type="number" class="touch-input" placeholder="90" min="10" max="600">
+                </div>
+            </div>
+        </section>
+
+        <button onclick="saveProfile()" class="touch-btn w-full bg-[#C4F129] text-[#111]">Simpan Profil</button>
+        <p id="saveMsg" class="text-xs text-[#C4F129] text-center font-semibold"></p>
+
+        <section class="m-card border-red-950/70">
+            <h3 class="text-xs font-bold text-red-400 uppercase tracking-wider">Reset Data</h3>
+            <p class="text-xs text-zinc-500 mt-1 mb-3">Hapus semua data sesi, rutin, dan pengukuran.</p>
+            <button id="resetDataBtn" onclick="resetData()" class="touch-btn w-full bg-transparent border border-red-900/60 text-red-400 hover:bg-red-950/30">Hapus Semua Data Latihan</button>
+        </section>
+
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navigasi Utama">
+        <a href="/member/dashboard" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Home</span>
+        </a>
+        <a href="/member/workout" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M6.5 6.5h11M6.5 17.5h11M3 12h18M7 9l-2 3 2 3M17 9l2 3-2 3"/></svg>
+            <span>Latihan</span>
+        </a>
+        <a href="/member/progress" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            <span>Progres</span>
+        </a>
+        <a href="/member/profile" class="bottom-nav-item active">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+            <span>Profil</span>
+        </a>
+    </nav>
+
+</div>
+
+<script th:src="@{/js/fittrack.js}" src="/js/fittrack.js"></script>
+<script th:inline="javascript">
+    let SERVER_USER_NAME    = /*[[${userName}]]*/ 'Member FitTrack';
+    const SERVER_USER_EMAIL = /*[[${userEmail}]]*/ '';
+    let SERVER_USER_GOAL    = /*[[${userGoal}]]*/ 'Build Muscle';
+    let SERVER_USER_PHOTO   = /*[[${userPhoto}]]*/ null;
+    let SERVER_HEIGHT       = /*[[${userHeight}]]*/ 170;
+    let SERVER_WEIGHT       = /*[[${userWeight}]]*/ 70;
+    let SERVER_AGE          = /*[[${userAge}]]*/ 25;
+    let SERVER_GENDER       = /*[[${userGender}]]*/ 'male';
+    let SERVER_UNIT         = /*[[${userUnit}]]*/ 'kg';
+    let SERVER_REST         = /*[[${userRest}]]*/ 90;
+
+    FT.initUser(SERVER_USER_EMAIL);
+
+    function renderAvatar(name) {
+        const initial = (name || 'M').trim()[0].toUpperCase();
+        const avatarEl = document.getElementById('avatar');
+        const savedPhoto = SERVER_USER_PHOTO;
+        if (savedPhoto) {
+            avatarEl.style.backgroundImage = `url(${savedPhoto})`;
+            avatarEl.style.backgroundSize = 'cover';
+            avatarEl.style.backgroundPosition = 'center';
+            avatarEl.textContent = '';
+        } else {
+            avatarEl.style.backgroundImage = '';
+            avatarEl.textContent = initial;
+        }
+    }
+
+    function loadProfile() {
+        const name   = SERVER_USER_NAME || 'Member FitTrack';
+        const goal   = SERVER_USER_GOAL || 'Build Muscle';
+        document.getElementById('pName').value   = name;
+        document.getElementById('pHeight').value = SERVER_HEIGHT ?? 170;
+        document.getElementById('pWeight').value = SERVER_WEIGHT ?? 70;
+        document.getElementById('pAge').value    = SERVER_AGE ?? 25;
+        document.getElementById('pGender').value = SERVER_GENDER || 'male';
+        document.getElementById('pGoal').value   = goal;
+        document.getElementById('pUnit').value   = SERVER_UNIT || 'kg';
+        document.getElementById('pRest').value   = SERVER_REST ?? 90;
+        renderAvatar(name);
+        document.getElementById('profileTitle').textContent = name;
+        document.getElementById('profileGoalSub').textContent = goal;
+    }
+
+    async function saveProfile() {
+        const p = {
+            name: document.getElementById('pName').value.trim() || SERVER_USER_NAME,
+            height: parseFloat(document.getElementById('pHeight').value) || 170,
+            weight: parseFloat(document.getElementById('pWeight').value) || 70,
+            age: parseInt(document.getElementById('pAge').value, 10) || 25,
+            gender: document.getElementById('pGender').value,
+            goal: document.getElementById('pGoal').value,
+            unit: document.getElementById('pUnit').value,
+            restTimerSecs: parseInt(document.getElementById('pRest').value, 10) || 90,
+        };
+        const msgEl = document.getElementById('saveMsg');
+        try {
+            const saved = await FT.saveProfile(p);
+            SERVER_USER_NAME = (saved && saved.name) || p.name;
+            SERVER_USER_GOAL = (saved && saved.goal) || p.goal;
+            SERVER_HEIGHT = (saved && saved.height) ?? p.height;
+            SERVER_WEIGHT = (saved && saved.weight) ?? p.weight;
+            SERVER_AGE = (saved && saved.age) ?? p.age;
+            SERVER_GENDER = (saved && saved.gender) || p.gender;
+            SERVER_UNIT = (saved && saved.unit) || p.unit;
+            SERVER_REST = (saved && saved.restTimerSecs) ?? p.restTimerSecs;
+            msgEl.className = 'text-xs text-[#C4F129] text-center font-semibold';
+            msgEl.textContent = 'Profil berhasil disimpan ke database.';
+        } catch (e) {
+            msgEl.className = 'text-xs text-red-400 text-center font-semibold';
+            msgEl.textContent = e.message || 'Gagal menyimpan ke database.';
+        }
+        setTimeout(() => msgEl.textContent = '', 3500);
+        loadProfile();
+    }
+
+    async function resetData() {
+        if (!confirm('Yakin hapus semua data sesi, rutin, latihan kustom, dan pengukuran? Akun & membership kamu tidak akan terhapus.')) return;
+        const btn = document.getElementById('resetDataBtn');
+        const origText = btn ? btn.textContent : 'Hapus Semua Data Latihan';
+        if (btn) { btn.disabled = true; btn.textContent = 'Menghapus...'; }
+        try {
+            const data = await FT.resetWorkoutData();
+            alert((data && data.message) || 'Data berhasil dihapus dari database.');
+            await loadStats();
+        } catch (e) {
+            alert(e.message || 'Gagal menghapus data dari database.');
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = origText; }
+        }
+    }
+
+    async function loadStats() {
+        const [sessRes, routRes] = await Promise.allSettled([
+            FT.getSessions(),
+            FT.getRoutines()
+        ]);
+        if (sessRes.status === 'fulfilled') {
+            const sessions = Array.isArray(sessRes.value) ? sessRes.value : [];
+            document.getElementById('pSessions').textContent = sessions.length;
+            const last = sessions.length ? sessions[0] : null;
+            document.getElementById('pVolume').textContent = last ? FT.calcVolume(last).toLocaleString('id-ID') : '0';
+            const days = new Set(sessions.map(s => s.date?.slice(0, 10)).filter(Boolean)).size;
+            document.getElementById('pDays').textContent = days;
+        }
+        if (routRes.status === 'fulfilled') {
+            const routines = Array.isArray(routRes.value) ? routRes.value : [];
+            document.getElementById('pRoutines').textContent = routines.length;
+        }
+    }
+
+    document.getElementById('avatarInput').addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+            const img = new Image();
+            img.onload = async function() {
+                const canvas = document.createElement('canvas');
+                const maxDim = 256;
+                let w = img.width, h = img.height;
+                if (w > h) { if (w > maxDim) { h = Math.round(h * maxDim / w); w = maxDim; } }
+                else       { if (h > maxDim) { w = Math.round(w * maxDim / h); h = maxDim; } }
+                canvas.width = w; canvas.height = h;
+                canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                const prevPhoto = SERVER_USER_PHOTO;
+                SERVER_USER_PHOTO = dataUrl;
+                renderAvatar(SERVER_USER_NAME);
+                const msgEl = document.getElementById('saveMsg');
+                try {
+                    const res = await fetch('/api/member/profile', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ photo: dataUrl })
+                    });
+                    if (!res.ok) {
+                        let errBody = null;
+                        try { errBody = await res.json(); } catch (_) {}
+                        throw new Error((errBody && errBody.error) || `HTTP ${res.status}`);
+                    }
+                    msgEl.className = 'text-xs text-[#C4F129] text-center font-semibold';
+                    msgEl.textContent = 'Foto profil diperbarui di database!';
+                } catch (err) {
+                    SERVER_USER_PHOTO = prevPhoto;
+                    renderAvatar(SERVER_USER_NAME);
+                    msgEl.className = 'text-xs text-red-400 text-center font-semibold';
+                    msgEl.textContent = 'Gagal menyimpan foto ke database: ' + (err.message || err);
+                }
+                setTimeout(() => msgEl.textContent = '', 3500);
+            };
+            img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+    });
+
+    loadProfile();
+    loadStats();
+</script>
+<script th:src="@{/js/nav-transitions.js}" src="/js/nav-transitions.js"></script>
+</body>
+</html>

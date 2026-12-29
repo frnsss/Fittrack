@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelola Member | FitTrack</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" th:href="@{/css/style.css}" href="/css/style.css">
+</head>
+<body>
+<div class="app-shell" style="background-color: #09090b;">
+
+    <header class="app-header" style="background: rgba(9, 9, 11, 0.92);">
+        <div class="flex items-center gap-1.5">
+            <a href="/admin/dashboard" aria-label="Kembali" class="flex h-11 w-11 -ml-2 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800/70 no-underline">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </a>
+            <h1 class="font-display text-lg font-bold leading-tight tracking-tight text-white">Kelola Member</h1>
+        </div>
+        <button type="button" onclick="openAddModal()" class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-full bg-[#c6f806] text-black text-xs font-bold hover:brightness-95 active:scale-95 transition">+ Tambah</button>
+    </header>
+
+    <main class="app-content">
+        <section class="m-card divide-y divide-zinc-800/80">
+            <p th:if="${#lists.isEmpty(memberRows)}" class="text-xs text-zinc-500 py-3">Belum ada member terdaftar.</p>
+            <div th:each="m : ${memberRows}" class="flex items-center justify-between gap-2 py-3 first:pt-0 last:pb-0">
+                <div class="min-w-0 pr-2">
+                    <p class="text-sm font-bold text-white truncate" th:text="${m.nama}">Nama Member</p>
+                    <p class="text-xs text-zinc-400 truncate" th:text="${m.email}">email@example.com</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span th:if="${m.aktif}" class="px-3 py-1 rounded-full bg-[#c6f806]/15 text-[#c6f806] border border-[#c6f806]/40 text-xs font-semibold" th:text="${m.status}">Aktif</span>
+                    <span th:unless="${m.aktif}" class="px-3 py-1 rounded-full bg-zinc-800 text-zinc-400 text-xs font-semibold" th:text="${m.status}">Belum Aktif</span>
+                    <button type="button"
+                            th:attr="data-user-id=${m.id}, data-member-name=${m.nama}, data-plan-label=${#strings.replace(m.status, '·', '•')}"
+                            onclick="openDeleteMember(this)"
+                            class="w-9 h-9 rounded-full flex items-center justify-center text-red-400/80 hover:text-red-300 hover:bg-red-500/15 active:scale-95 transition"
+                            title="Hapus Member"
+                            aria-label="Hapus Member">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <nav class="bottom-nav" style="grid-template-columns: repeat(3, 1fr);" aria-label="Navigasi Admin">
+        <a href="/admin/dashboard" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>Overview</span>
+        </a>
+        <a href="/admin/members" class="bottom-nav-item active">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Members</span>
+        </a>
+        <a href="/logout" class="bottom-nav-item">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span>Keluar</span>
+        </a>
+    </nav>
+
+</div>
+
+<div id="addMemberModal" class="fixed inset-0 z-[100] hidden bg-black/80 backdrop-blur-sm items-end justify-center">
+    <div class="w-full max-w-[430px] bg-[#18181b] border-t border-zinc-800 rounded-t-[24px] p-5 pb-8 space-y-3">
+        <div class="flex items-center justify-between">
+            <h2 class="font-display text-lg font-bold text-white">Tambah Member Baru</h2>
+            <button type="button" onclick="closeAddModal()" class="w-10 h-10 rounded-full text-zinc-400 hover:bg-zinc-800 text-xl">×</button>
+        </div>
+        <input id="mNama" type="text" class="touch-input" placeholder="Nama Lengkap" required>
+        <input id="mEmail" type="email" class="touch-input" placeholder="Email" required>
+        <input id="mPhone" type="tel" class="touch-input" placeholder="No. Telepon (opsional)">
+        <input id="mPass" type="password" class="touch-input" placeholder="Password (default: member123)">
+        <p id="mErr" class="text-xs text-red-400 hidden"></p>
+        <button type="button" onclick="submitNewMember()" class="touch-btn w-full bg-[#c6f806] text-black">Simpan Member</button>
+    </div>
+</div>
+
+<script th:src="@{/js/admin-delete-modal.js}" src="/js/admin-delete-modal.js"></script>
+<script>
+    function openAddModal() {
+        const modal = document.getElementById('addMemberModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+    function closeAddModal() {
+        const modal = document.getElementById('addMemberModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+    document.getElementById('addMemberModal').addEventListener('click', function(e) {
+        if (e.target === this) closeAddModal();
+    });
+
+    async function submitNewMember() {
+        const namaLengkap = document.getElementById('mNama').value.trim();
+        const email = document.getElementById('mEmail').value.trim();
+        const noTelepon = document.getElementById('mPhone').value.trim();
+        const password = document.getElementById('mPass').value || 'member123';
+        const errEl = document.getElementById('mErr');
+        errEl.classList.add('hidden');
+
+        if (!namaLengkap || !email) {
+            errEl.textContent = 'Nama dan email wajib diisi.';
+            errEl.classList.remove('hidden');
+            return;
+        }
+        const res = await fetch('/api/admin/members', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ namaLengkap, email, noTelepon, password })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            errEl.textContent = data.error || 'Gagal menambah member.';
+            errEl.classList.remove('hidden');
+            return;
+        }
+        window.location.reload();
+    }
+
+    function openDeleteMember(btn) {
+        if (!window.FTAdminDeleteModal) return;
+        window.FTAdminDeleteModal.open({
+            userId: btn.getAttribute('data-user-id'),
+            memberName: btn.getAttribute('data-member-name'),
+            planLabel: btn.getAttribute('data-plan-label'),
+            onSuccess: () => window.location.reload(),
+        });
+    }
+</script>
+</body>
+</html>

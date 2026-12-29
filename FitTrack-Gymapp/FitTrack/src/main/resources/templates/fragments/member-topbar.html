@@ -1,0 +1,31 @@
+<header th:fragment="topbar(pageTitle, pageSubtitle)"
+        class="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-[#29332D] bg-[#101512]/95 px-5 backdrop-blur-xl md:px-8">
+    <div class="flex items-center gap-4">
+        <button id="menuToggle" type="button" aria-label="Buka navigasi"
+                class="rounded-xl border border-[#29332D] p-2 text-gray-300 transition hover:bg-[#202923] lg:hidden">
+            <i data-lucide="menu" class="h-5 w-5"></i>
+        </button>
+        <div>
+            <h2 class="text-lg font-bold text-white md:text-xl" th:text="${pageTitle}">Member Area</h2>
+            <p class="hidden text-xs text-gray-400 sm:block" th:text="${pageSubtitle}">Kelola latihan dan pantau progres bebanmu.</p>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+        <a href="/member/workout"
+           class="hidden items-center gap-2 rounded-xl bg-[#B7F36B] px-4 py-2 text-xs font-bold text-[#17210D] transition hover:bg-[#A5DF58] sm:inline-flex">
+            <i data-lucide="plus" class="h-4 w-4"></i>
+            <span>Catat Latihan</span>
+        </a>
+        <div class="hidden h-8 w-px bg-[#29332D] sm:block"></div>
+        <div class="hidden text-right sm:block">
+            <p id="topbarMemberName" class="text-sm font-semibold text-white">Member FitTrack</p>
+            <p id="topbarMemberGoal" class="text-xs text-gray-500">Strength &amp; Hypertrophy</p>
+        </div>
+        <a href="/member/profile"
+           id="topbarMemberInitial"
+           class="flex h-10 w-10 items-center justify-center rounded-full bg-[#B7F36B] font-bold text-[#17210D] transition hover:scale-105">
+            M
+        </a>
+    </div>
+</header>

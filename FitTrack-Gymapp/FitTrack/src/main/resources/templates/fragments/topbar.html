@@ -1,0 +1,27 @@
+<header th:fragment="topbar"
+        class="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-[#29332D] bg-[#101512]/95 px-5 backdrop-blur-xl md:px-8">
+    <div class="flex items-center gap-4">
+        <button id="menuToggle" type="button" aria-label="Open navigation"
+                class="rounded-lg p-2 text-gray-300 hover:bg-[#202923] lg:hidden">
+            <i data-lucide="menu"></i>
+        </button>
+        <div>
+            <h2 class="text-lg font-bold text-white">Dashboard</h2>
+            <p class="hidden text-xs text-gray-500 sm:block">Welcome back, Admin. Here's your overview.</p>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+        <button type="button" aria-label="Notifications"
+                class="relative rounded-xl border border-[#29332D] p-2.5 text-gray-400 hover:bg-[#202923]">
+            <i data-lucide="bell" class="h-5 w-5"></i>
+            <span class="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#B7F36B]"></span>
+        </button>
+        <div class="hidden h-9 w-px bg-[#29332D] sm:block"></div>
+        <div class="hidden text-right sm:block">
+            <p class="text-sm font-semibold text-white">Administrator</p>
+            <p class="text-xs text-gray-500">Admin Account</p>
+        </div>
+        <div class="flex h-10 w-10 items-center justify-center rounded-full bg-[#B7F36B] font-bold text-[#17210D]">A</div>
+    </div>
+</header>
